@@ -1,0 +1,116 @@
+# 经营处方 Rx · 代码级架构（architecture.md）
+
+> 版本：v0.1 草案 ｜ 日期：2026-08-20 ｜ 状态：**待用户批准**
+> 依据：design.md v1.0 / stack.md v1.0 ｜ CLAUDE.md 要求：写任何代码前必须完整阅读本文档
+
+---
+
+## 1. 总体原则
+
+1. **单向依赖**：依赖方向严格为 `demo → store → metrics → rules → simulator → charts → views → app`，禁止反向引用与循环依赖。
+2. **纯函数层无 DOM**：demo / metrics / rules / simulator 四层不触碰 DOM、不读取全局状态（store 除外——store 是唯一状态持有者，纯函数层接收其值作为参数）。
+3. **UMD 双出口**：四个纯函数文件同时挂 `window.Rx.*` 与 `module.exports`（Node 下供 check.mjs require）。
+4. **视图零计算**：views 层不做指标运算，只订阅 computed 并渲染；一切数值来自 metrics/rules/simulator。
+5. **颜色只来自色板**：任何图表/组件颜色必须引用 tokens.css 变量或 design.md §3.1 表格值，check.mjs 白名单扫描兜底。
+
+## 2. 依赖方向图
+
+```
+demo.js ──┐
+          ├──▶ store.js ──▶ metrics.js ──▶ rules.js ──▶ charts.js ──▶ views/*.js ──▶ app.js
+          │                                        └────▶ simulator.js ──┘
+          │
+check.mjs（Node 侧，只 require demo/metrics/rules/simulator，绝不 require store/views）
+```
+
+- `store.js` 只依赖 demo.js（初始数据装载）与导入模块（CSV 数据装载）
+- `metrics.js` 输出被 `rules.js`、`simulator.js`、`views`、报告页共同消费
+- `charts.js` 提供 ECharts 主题与配置工厂，被 views 使用
+- `app.js` 装配根组件、顶栏、诊断官、路由（view 切换），是唯一入口
+
+## 3. 文件职责
+
+| 文件 | 职责 | 输出 |
+|------|------|------|
+| js/demo.js | 演示数据生成（mulberry32 固定种子，design.md §5.2 构造值） | rawData 三表 |
+| js/store.js | 全局响应式状态：视图、数据模式、时间范围、rawData、大促期设置、CSV 导入结果 | reactive 对象 |
+| js/metrics.js | design.md §6.1 全部指标 + 漏斗 + 归因 + 穿透 + 健康分（§6.2） | 指标对象（按时间区间参数化） |
+| js/rules.js | 预警（§6.3）、处方（§6.4）、诊断官话术（§6.5）、原因候选（§5.4） | 规则输出对象 |
+| js/simulator.js | design.md §7 公式链（含盈亏平衡点利润归零求解） | 预测输出对象 |
+| js/charts.js | ECharts 深色主题注册、通用配置工厂、图表组件封装 | 组件/工厂函数 |
+| js/views/*.js | 6 个视图组件（cockpit/review/funnel/rx/sandbox/report） | Vue 组件定义 |
+| js/app.js | 根组件装配：顶栏、视图路由、诊断官悬浮面板、启动流程 | 挂载入口 |
+| css/tokens.css | 深浅两套设计 tokens（design.md §3.1） | CSS 变量 |
+| css/base.css | 组件库样式（§3.5） | 类 |
+| css/views.css | 各视图布局 | 类 |
+| css/print.css | 报告页打印规范（A4、break-inside、隐藏导航/诊断官） | 类 |
+| check.mjs | 色板白名单扫描 + 全量指标断言（Node，零依赖） | 退出码 0/1 |
+| build.mjs | 交付打包（在线版/离线版单文件） | dist/ 产物 |
+
+## 4. 数据结构约定
+
+### 4.1 rawData 三表（演示数据与导入数据同一形状）
+
+| 表 | 字段 | 说明 |
+|----|------|------|
+| orders | 订单号、日期、商品SKU、渠道、订单状态（已支付/未支付/已退款）、实付金额、吊牌价、优惠券金额、折扣金额、退款金额、数量 | 一行一单 |
+| traffic | 日期、渠道、曝光量、点击量、访客数、详情浏览人数、加购人数、渠道花费 | 日 × 渠道粒度 |
+| products | SKU、商品名称、类目、成本价、售价、当前库存 | 一行一 SKU |
+
+- 金额单位：元（保留 2 位）；数量：整数
+- 日期统一为 `YYYY-MM-DD` 字符串
+- 渠道名是 orders 与 traffic 的关联键；SKU 是 orders 与 products 的关联键
+
+### 4.2 store 状态形状
+
+- `view`：驾驶舱 / 复盘中心 / 转化漏斗 / 处方笺 / 沙盘 / 报告页
+- `dataMode`：演示数据 / 我的数据
+- `timeRange`：起止日期（预设或自定义）
+- `rawData`：三表（随数据模式切换替换）
+- `promoPeriod`：大促期起止（我的数据模式用户设置；演示模式固定 06-01~06-20）
+- `csvReport`：导入结果（成功/跳过行数与原因）
+- `sandboxParams`：沙盘四项参数（处方带入/滑杆修改/重置）
+
+### 4.3 计算链形状
+
+- `metrics(rawData, timeRange)` → 指标对象：kpi、funnel、attribution、waterfall、healthScore、alertsInput
+- `rules(metricsOut, promoPeriod)` → 预警列表、处方列表（含沙盘预设）、话术（视图 × 主/备）、卡点原因候选
+- `simulator(rawData, metricsOut, sandboxParams)` → 预测 GMV/ROI/利润、双曲线数据、盈亏平衡点、评语
+
+## 5. 状态流（数据变化 → 全站重算）
+
+```
+时间筛选 / 数据模式 / CSV 导入 / 大促期设置 变化
+  → store 更新 → metrics computed 重算 → rules computed 重算
+  → views 自动更新（Vue 响应式） → charts 组件 watch 到数据变化 → setOption(notMerge)
+  → 沙盘参数变化 → simulator computed 重算 → 沙盘视图与预测卡更新
+```
+
+- 一切指标以 computed 实现，依赖 `store.timeRange` / `store.dataMode` / `store.rawData` / `store.promoPeriod`，禁止在视图层硬编码区间
+- 报告页进入时对当前 computed 结果做**快照**（裁定 #9），进入后不随筛选变化
+
+## 6. 错误处理与边界约定
+
+| 场景 | 约定 |
+|------|------|
+| CDN 加载失败 | onerror 回退备用源；双源均失败显示错误卡片（引导用离线版） |
+| CSV 校验错误 | 致命（缺必填列/编码乱码/坏日期/负数）与警告（未知渠道/SKU 引用）分级报告；警告行跳过并在导入报告说明 |
+| 渠道 >7 个 | 前 7 个按出现顺序占系列槽位，其余合并「其他」弱化灰（裁定 #10） |
+| 图表实例 | 组件 onUnmounted dispose；全站实例集中登记 |
+| 数据为空 | 各视图显示空状态占位（不报错、不渲染空图） |
+| 滑杆 | 100ms 防抖；渠道预算总和超总预算时 critical 提示 |
+| 盈亏平衡点 | 仅正值折扣求解（裁定 #6/#8）；无解时不显示标注 |
+
+## 7. 构建产物流程
+
+```
+源文件（index.html + css/ + js/）──build.mjs──▶ dist/经营处方Rx-在线版.html（内联本地资源，CDN+回退保留）
+                                         └──▶ dist/经营处方Rx-离线版.html（vendor/ 三库一并内联）
+vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性 curl 下载）
+```
+
+## 8. 命名空间约定
+
+- `window.Rx = { demo, store, metrics, rules, simulator, charts }`
+- views 与 app 只读 `Rx.*`，不得新增全局变量；局部工具函数保持文件内私有
+- 字符串常量（视图名、渠道固定名、档位名、评语文本）集中在各自所属文件的顶部常量区
