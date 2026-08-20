@@ -4,11 +4,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
+
+// UMD 纯函数层经 CommonJS 入口加载（demo/metrics/rules/simulator）
+const require = createRequire(import.meta.url);
+const demo = require('./js/demo.js');
 
 // ---------------- 色板白名单（design.md §3.1/§3.3/§3.4 全部色值，改动色板须同步此清单并重跑验证器） ----------------
 const HEX_WHITELIST = [
@@ -97,6 +102,119 @@ test('Step2 tokens 覆盖：tokens.css 包含白名单全部色值', () => {
   const missing = [...HEX_WHITELIST.map(normalizeHex), ...RGBA_WHITELIST.map(normalizeColor)]
     .filter((v) => !text.includes(v));
   assert.deepEqual(missing, [], 'tokens.css 缺少白名单色值：\n' + missing.join('\n'));
+});
+
+// ---------------- Step 5：演示数据构造值断言（design.md §5.2 + 裁定 #1/#2/#11） ----------------
+
+const D = demo.generate();
+const PAID = (o) => o.status !== '未支付'; // 支付成功 = 已支付 + 已退款
+
+function gmvmIn(orders, pred) {
+  return orders.filter((o) => PAID(o) && pred(o)).reduce((s, o) => s + o.paid, 0);
+}
+function spendIn(traffic, pred) {
+  return traffic.filter((t) => pred(t)).reduce((s, t) => s + t.spend, 0);
+}
+
+test('Step5 确定性：同种子两次生成完全一致', () => {
+  assert.deepStrictEqual(demo.generate(), D);
+});
+
+test('Step5 订单行数 1.5~2.5 万', () => {
+  assert.ok(D.orders.length >= 15000 && D.orders.length <= 25000,
+    '订单数 = ' + D.orders.length);
+});
+
+test('Step5 大促 GMV 较日常 +80%±10%（增速 1.7~1.9）', () => {
+  const promo = gmvmIn(D.orders, (o) => o.date >= '2026-06-01' && o.date <= '2026-06-20');
+  const daily = gmvmIn(D.orders, (o) => o.date < '2026-06-01' || o.date > '2026-06-20');
+  const growth = (promo / 20) / (daily / 40);
+  assert.ok(growth >= 1.7 && growth <= 1.9, '增速 = ' + growth.toFixed(3));
+});
+
+test('Step5 直通车 ROI 0.8±0.1', () => {
+  const g = gmvmIn(D.orders, (o) => o.channel === '直通车');
+  const s = spendIn(D.traffic, (t) => t.channel === '直通车');
+  const roi = g / s;
+  assert.ok(roi >= 0.7 && roi <= 0.9, 'ROI = ' + roi.toFixed(3));
+});
+
+test('Step5 引力魔方 ROI 2.8±0.3', () => {
+  const g = gmvmIn(D.orders, (o) => o.channel === '引力魔方');
+  const s = spendIn(D.traffic, (t) => t.channel === '引力魔方');
+  const roi = g / s;
+  assert.ok(roi >= 2.5 && roi <= 3.1, 'ROI = ' + roi.toFixed(3));
+});
+
+test('Step5 赔本爆款恰 2 个、销量前五、毛利率 -8%±3', () => {
+  const bySku = {};
+  D.orders.forEach((o) => { bySku[o.sku] = bySku[o.sku] || { sales: 0, gmvm: 0, cost: 0 }; });
+  D.orders.forEach((o) => {
+    const p = D.products.find((p) => p.sku === o.sku);
+    bySku[o.sku].sales += 1;
+    if (PAID(o)) { bySku[o.sku].gmvm += o.paid; bySku[o.sku].cost += p.cost * o.qty; }
+  });
+  const rows = Object.entries(bySku).map(([sku, v]) => ({
+    sku,
+    sales: v.sales,
+    margin: v.gmvm > 0 ? (v.gmvm - v.cost) / v.gmvm : 0
+  }));
+  rows.sort((a, b) => b.sales - a.sales);
+  const losers = rows.filter((r) => r.margin < 0);
+  assert.strictEqual(losers.length, 2, '负毛利 SKU 数 = ' + losers.length);
+  const top5 = rows.slice(0, 5).map((r) => r.sku);
+  losers.forEach((l) => {
+    assert.ok(top5.includes(l.sku), l.sku + ' 不在销量前五');
+    assert.ok(l.margin >= -0.11 && l.margin <= -0.05, l.sku + ' 毛利率 = ' + (l.margin * 100).toFixed(1) + '%');
+  });
+});
+
+test('Step5 退款率 28%±2（订单数口径）', () => {
+  const refunded = D.orders.filter((o) => o.status === '已退款').length;
+  const paidOk = D.orders.filter((o) => o.status === '已支付' || o.status === '已退款').length;
+  const r = refunded / paidOk;
+  assert.ok(r >= 0.26 && r <= 0.30, '退款率 = ' + (r * 100).toFixed(1) + '%');
+});
+
+test('Step5 漏斗层间转化率与裁定 #2 各项偏差 ≤2 个百分点', () => {
+  const s = {};
+  D.traffic.forEach((t) => {
+    s.exposure = (s.exposure || 0) + t.exposure;
+    s.visitors = (s.visitors || 0) + t.visitors;
+    s.detail = (s.detail || 0) + t.detailViews;
+    s.cart = (s.cart || 0) + t.cartAdds;
+  });
+  const placed = D.orders.length;
+  const paidOk = D.orders.filter((o) => o.status === '已支付' || o.status === '已退款').length;
+  const checks = [
+    ['曝光→访客', s.visitors / s.exposure, 0.10],
+    ['访客→详情', s.detail / s.visitors, 0.15],
+    ['详情→加购', s.cart / s.detail, 0.45],
+    ['加购→下单', placed / s.cart, 0.55],
+    ['下单→支付', paidOk / placed, 0.70]
+  ];
+  checks.forEach(([name, got, want]) => {
+    assert.ok(Math.abs(got - want) <= 0.02, name + ' = ' + (got * 100).toFixed(1) + '%（目标 ' + (want * 100) + '%）');
+  });
+});
+
+test('Step5 末 7 天支付转化率较前 7 天低 12%±3', () => {
+  const convOf = (pred) => {
+    const paid = D.orders.filter((o) => PAID(o) && pred(o.date)).length;
+    const vis = D.traffic.filter((t) => pred(t.date)).reduce((x, t) => x + t.visitors, 0);
+    return paid / vis;
+  };
+  const last7 = convOf((d) => d >= '2026-07-14');
+  const prev7 = convOf((d) => d >= '2026-07-07' && d <= '2026-07-13');
+  const ratio = last7 / prev7;
+  assert.ok(ratio >= 0.85 && ratio <= 0.91, '末7/前7 = ' + ratio.toFixed(3));
+});
+
+test('Step5 整体转化率 2.6%±0.3（支付成功/访客）', () => {
+  const paid = D.orders.filter((o) => PAID(o)).length;
+  const vis = D.traffic.reduce((x, t) => x + t.visitors, 0);
+  const c = paid / vis;
+  assert.ok(c >= 0.023 && c <= 0.029, '转化率 = ' + (c * 100).toFixed(2) + '%');
 });
 
 // ---------------- 运行 ----------------
