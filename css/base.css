@@ -32,7 +32,7 @@ button { font-family: inherit; }
   box-shadow: var(--shadow-card);
 }
 .card-hd { display: flex; align-items: center; gap: var(--gap); margin-bottom: 12px; }
-.card-title { font-size: var(--fs-title); font-weight: 500; margin: 0; font-family: var(--font-display); }
+.card-title { font-size: var(--fs-title); font-weight: 500; margin: 0; }
 .card-sub { font-size: var(--fs-aux); color: var(--text-mid); }
 .card-hd .spacer { flex: 1; }
 
@@ -56,7 +56,7 @@ button { font-family: inherit; }
 /* ---------- KPI 卡（§3.5：标签·大数值·环比Δ·12点 sparkline） ---------- */
 .kpi { display: flex; flex-direction: column; gap: 6px; }
 .kpi-label { font-size: var(--fs-aux); color: var(--text-mid); }
-.kpi-value { font-size: var(--fs-kpi); font-weight: 600; line-height: 1.1; font-family: var(--font-display); }
+.kpi-value { font-size: var(--fs-kpi); font-weight: 600; line-height: 1.1; }
 /* Δ 颜色 = 方向 × 涨跌好坏（四象限全配齐） */
 .kpi-delta { font-size: var(--fs-aux); display: inline-flex; align-items: center; gap: 4px; }
 .kpi-delta.up-good { color: var(--status-good); }
@@ -93,7 +93,7 @@ button { font-family: inherit; }
 .alert-item:hover { border-color: var(--accent); }
 .alert-item .status-dot { margin-top: 5px; }
 .alert-body { flex: 1; min-width: 0; }
-.alert-title { font-size: var(--fs-body); font-weight: 500; font-family: var(--font-display); }
+.alert-title { font-size: var(--fs-body); font-weight: 500; }
 .alert-meta { font-size: var(--fs-aux); color: var(--text-mid); margin-top: 2px; }
 .alert-date { font-size: var(--fs-aux); color: var(--text-low); flex: none; }
 

@@ -5,12 +5,10 @@
   'use strict';
   var Rx = window.Rx = window.Rx || {};
 
-  var cache = {};
+  // 注意：tokens 定义在 body[data-theme] 上（CSS 变量只向下继承），必须从 body 读取；
+  // 从 document.documentElement 读取会返回空串 → ECharts 回退默认黑字/白底（已踩坑）
   function cssVar(name) {
-    if (cache[name] === undefined) {
-      cache[name] = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    }
-    return cache[name];
+    return getComputedStyle(document.body).getPropertyValue(name).trim();
   }
   function seriesColor(i) { return cssVar('--series-' + (i + 1)); }
   function ordinalColor(i) { return cssVar('--ordinal-' + (i + 1)); }

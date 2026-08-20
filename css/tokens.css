@@ -57,15 +57,14 @@
   --glow-brand: rgba(34,211,238,0.35);
   --shadow-card-lift: 0 12px 32px rgba(0,0,0,0.40);
 
-  /* ---- 字体与数字（§3.2：正文系统栈；品牌/标题/大数字用得意黑艺术字体，CDN 失败静默回退） ---- */
+  /* ---- 字体与数字（§3.2：全站无衬线，无展示字体） ---- */
   --font-stack: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-  --font-display: "Smiley Sans Oblique", system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   --fs-hero: 40px;
   --fs-kpi: 28px;
-  --fs-title: 15px;
-  --fs-body: 14px;
-  --fs-aux: 12.5px;
-  --fs-table: 13px;
+  --fs-title: 14px;
+  --fs-body: 13px;
+  --fs-aux: 12px;
+  --fs-table: 12.5px;
 
   /* ---- 形状与间距（§3.3，4px 基网格） ---- */
   --radius-card: 14px;
@@ -90,8 +89,8 @@
   --bg-card: #0F172A;
   --border: rgba(148,163,184,0.12);
   --text-hi: rgba(255,255,255,0.95);
-  --text-mid: rgba(255,255,255,0.78);
-  --text-low: #9CA3AF;
+  --text-mid: rgba(255,255,255,0.65);
+  --text-low: #898781;
   --grid: rgba(148,163,184,0.08);
   --tooltip-bg: #1E293B;
   --tooltip-border: rgba(255,255,255,0.12);
@@ -107,7 +106,7 @@
   --border: rgba(31,41,55,0.10);
   --text-hi: #1F2937;
   --text-mid: #52514E;
-  --text-low: #9CA3AF;
+  --text-low: #898781;
   --grid: #E1E0D9;
   --tooltip-bg: #FFFFFF;
   --tooltip-border: rgba(31,41,55,0.10);
