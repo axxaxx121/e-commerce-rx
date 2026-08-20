@@ -68,8 +68,10 @@
 - ✅ Step 16：沙盘模拟器（2026-08-20 完成，验证 A/B 用户通过）
   - 产出：js/views/sandbox.js（四组参数面板/预测大数字卡/双曲线/盈亏平衡标注/评语条/处方载入与重置/100ms 防抖）
   - 修复：sandbox.js 对象字面量多余分号致文件解析失败 → 视图未注册；**check.mjs 新增全站 JS 语法检查断言**（node --check）防复发
-- 🔄 Step 17：报告页 + 打印样式（进行中，待用户验证）
-- ⏳ Step 18 – 22：P0 其余（未开始）
+- ✅ Step 17：报告页 + 打印样式（2026-08-20 完成，验证 A/B 用户通过）
+  - 产出：js/views/report.js（浅色纸质病历风/进入快照/静态浅色图表）；css/print.css（A4/隐藏 chrome/卡片不跨页）；app.js 顶栏报告模式；body 主题 light/dark 随报告页切换
+  - 实现说明：图表构造器导出（Rx.reviewCharts / Rx.funnelCharts）供报告页复用，浅色主题下 V() 自动解析浅色 tokens；store 新增 lastView 记忆返回
+- 🔄 Step 18：应用装配 + AI 诊断官（进行中，**暂停点 3**，待用户复核）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 
 ## 暂停点

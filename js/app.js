@@ -91,11 +91,89 @@
   };
 
   var App = {
-    template: '<div><top-bar></top-bar><main class="view-area"><transition name="view" mode="out-in"><component :is="current" :key="store.view" :q="question"></component></transition></main></div>',
+    template: '<div><top-bar></top-bar><main class="view-area"><transition name="view" mode="out-in"><component :is="current" :key="store.view" :q="question"></component></transition></main><doctor></doctor></div>',
     data: function () { return { store: Rx.store }; },
     computed: {
       current: function () { return Rx.views[this.store.view] || Placeholder; },
       question: function () { return questionFor(this.store.view); }
+    }
+  };
+
+  // ================= AI 诊断官「小Rx」（design.md §6.5 交互形态） =================
+  var Doctor = {
+    template: `
+      <div class="doctor" v-show="store.view !== 'report'">
+        <div class="doctor-panel" v-if="open">
+          <div class="doctor-hd">
+            <span class="doctor-avatar">
+              <svg class="doctor-ico" viewBox="0 0 32 32">
+                <circle cx="16" cy="19" r="8.5" :fill="V('--text-hi')"/>
+                <path d="M6.5 17 A9.5 9.5 0 0 1 25.5 17 L23 13 L9 13 Z" :fill="V('--bg-page')"/>
+                <rect x="13.6" y="3.2" width="4.8" height="8" :fill="V('--status-critical')"/>
+                <rect x="12" y="4.8" width="8" height="4.8" :fill="V('--status-critical')"/>
+                <circle cx="12.8" cy="19" r="1.3" :fill="V('--bg-page')"/>
+                <circle cx="19.2" cy="19" r="1.3" :fill="V('--bg-page')"/>
+              </svg>
+            </span>
+            <div><div class="doctor-name">小Rx · 诊断官</div><div class="doctor-title">随视图解说数据</div></div>
+          </div>
+          <div class="doctor-bubbles">
+            <div class="doctor-bubble">{{ typed }}<span class="doctor-caret">▍</span></div>
+          </div>
+          <div class="doctor-ft">
+            <button class="btn" @click="next">换一句</button>
+          </div>
+        </div>
+        <button class="doctor-fab" @click="toggle" title="AI 诊断官 小Rx">
+          <svg class="doctor-ico" viewBox="0 0 32 32">
+            <circle cx="16" cy="19" r="8.5" :fill="V('--text-hi')"/>
+            <path d="M6.5 17 A9.5 9.5 0 0 1 25.5 17 L23 13 L9 13 Z" :fill="V('--bg-page')"/>
+            <rect x="13.6" y="3.2" width="4.8" height="8" :fill="V('--status-critical')"/>
+            <rect x="12" y="4.8" width="8" height="4.8" :fill="V('--status-critical')"/>
+            <circle cx="12.8" cy="19" r="1.3" :fill="V('--bg-page')"/>
+            <circle cx="19.2" cy="19" r="1.3" :fill="V('--bg-page')"/>
+          </svg>
+        </button>
+      </div>`,
+    data: function () {
+      return { store: Rx.store, V: Rx.charts.cssVar, open: false, idx: 0, typed: '', timer: null };
+    },
+    computed: {
+      phrases: function () {
+        var v = Rx.store.view;
+        var key = v === 'review' ? Rx.store.reviewTab : v;
+        var sim = Rx.simulator.compute(Rx.store.rawData, Rx.store.sandboxParams || {});
+        return Rx.rules.phrases(Rx.metricsCurrent.value, Rx.rxCurrent.value, sim, key);
+      }
+    },
+    watch: {
+      phrases: { handler: function () { this.idx = 0; this.typePhrase(); } }
+    },
+    beforeUnmount: function () { clearInterval(this.timer); },
+    methods: {
+      all: function () { return [this.phrases.main].concat(this.phrases.backup); },
+      typePhrase: function () {
+        var self = this;
+        var target = this.all()[this.idx] || '';
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) { this.typed = target; return; }
+        this.typed = '';
+        clearInterval(this.timer);
+        var i = 0;
+        this.timer = setInterval(function () {
+          i++;
+          self.typed = target.slice(0, i);
+          if (i >= target.length) clearInterval(self.timer);
+        }, 30);
+      },
+      next: function () {
+        this.idx = (this.idx + 1) % 3;
+        this.typePhrase();
+      },
+      toggle: function () {
+        this.open = !this.open;
+        if (this.open && !this.typed) this.typePhrase();
+      }
     }
   };
 
@@ -115,6 +193,7 @@
 
     var app = Vue.createApp(App);
     app.component('top-bar', TopBar);
+    app.component('doctor', Doctor);
     app.component('rx-chart', Rx.charts.createChartComponent('rx-chart'));
     app.mount('#app');
   });
