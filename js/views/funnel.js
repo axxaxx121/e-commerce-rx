@@ -54,12 +54,12 @@
     };
   }
 
-  // ---- 渠道质量单面板（横条，单色，直接标签；行序固定与另一面板一致） ----
+  // ---- 渠道质量单面板（横条，单色，直接标签；行序固定与另一面板一致；X 轴数值标注隐藏） ----
   function qualityPanelOption(rows, valueKey, labelSuffix, flagSet) {
     return {
       tooltip: Object.assign(Rx.charts.tooltip(), { trigger: 'item' }),
       grid: { left: 8, right: 64, top: 8, bottom: 8, containLabel: true },
-      xAxis: Object.assign(Rx.charts.axis(false), { type: 'value', splitLine: { show: false } }),
+      xAxis: { type: 'value', show: false },
       yAxis: Object.assign(Rx.charts.axis(true), {
         type: 'category',
         data: rows.map(function (r) { return r.channel; }),
@@ -152,7 +152,7 @@
             <p v-else class="alert-empty">漏斗各环节健康，无显著卡点</p>
           </section>
           <section class="card">
-            <div class="card-hd"><h3 class="card-title">渠道流量量</h3><span class="card-sub">🟠 = 流量大转化差的错配渠道</span></div>
+            <div class="card-hd"><h3 class="card-title">渠道访客量</h3><span class="card-sub">🟠 = 流量大转化差的错配渠道</span></div>
             <rx-chart :option="visPanel" height="260px"></rx-chart>
           </section>
           <section class="card">

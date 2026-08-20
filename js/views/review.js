@@ -130,20 +130,19 @@
       { name: '成本', value: -w.cost },
       { name: '真实利润', value: w.profit, kind: 'tail' }
     ];
-    var maxDed = items.slice(1, 6).sort(function (a, b) { return Math.abs(b.value) - Math.abs(a.value); })[0];
+    var maxDed = items.slice(1, 6).slice().sort(function (a, b) { return Math.abs(b.value) - Math.abs(a.value); })[0];
     var cum = 0;
     var base = [], main = [];
     items.forEach(function (it) {
       var v = it.value;
-      var r = v >= 0 ? [cum, cum + v] : [cum + v, cum];
-      cum += v;
-      base.push(r[0]);
+      // 官方瀑布模式：透明底座存累计起点（负数段从下降后的位置起），主系列存纯增量
+      base.push(cum + (v < 0 ? v : 0));
       var color = it.kind === 'head' ? V('--accent')
         : it.kind === 'tail' ? (v >= 0 ? V('--accent') : V('--status-critical'))
         : V('--text-low');
       var showLabel = it.kind === 'head' || it.kind === 'tail' || it === maxDed;
       main.push({
-        name: it.name, value: r,
+        name: it.name, value: v,
         itemStyle: { color: color, borderRadius: [4, 4, 0, 0] },
         label: showLabel ? {
           show: true, position: 'top',
@@ -151,6 +150,7 @@
           formatter: function (p) { return it.name + ' ' + fmtMoney(Math.abs(it.value)); }
         } : { show: false }
       });
+      cum += v;
     });
     return {
       tooltip: Object.assign(Rx.charts.tooltip(), { trigger: 'item' }),
