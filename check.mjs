@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -490,6 +491,18 @@ test('Step10 沙盘话术反映推演结果（盈亏平衡点与评语）', () =
   assert.ok(ph.backup.some((t) => t.includes('不建议')), ph.backup.join(' | '));
   const ph0 = rules.phrases(M_ALL, RX, S_BASE, 'sandbox');
   assert.ok(ph0.main.includes('53') || ph0.main.includes('53.2'), '基线话术应含安全垫距离：' + ph0.main);
+});
+
+// ---------------- Step 16：全站 JS 语法检查（node --check，防止视图文件解析失败未注册） ----------------
+
+test('Step16 全站 JS 语法检查通过（node --check）', () => {
+  const fails = [];
+  for (const file of walk(ROOT)) {
+    if (!/\.js$/.test(file) || file.includes('node_modules')) continue;
+    const r = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+    if (r.status !== 0) fails.push(file + '\n' + (r.stderr || ''));
+  }
+  assert.deepStrictEqual(fails, []);
 });
 
 // ---------------- 运行 ----------------
