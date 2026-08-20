@@ -90,8 +90,17 @@
   };
 
   window.addEventListener('rx:libs-ready', function () {
+    // 数据装配：演示数据装入 store，派生 computed（architecture.md §5 状态流）
+    Rx.store.rawData = Rx.demo.generate();
+    Rx.metricsCurrent = Vue.computed(function () {
+      return Rx.metrics.compute(Rx.store.rawData, { ranges: Rx.store.timeRange.ranges });
+    });
+    Rx.alertsCurrent = Vue.computed(function () { return Rx.rules.detectAlerts(Rx.metricsCurrent.value); });
+    Rx.rxCurrent = Vue.computed(function () { return Rx.rules.detectPrescriptions(Rx.metricsCurrent.value); });
+
     var app = Vue.createApp(App);
     app.component('top-bar', TopBar);
+    app.component('rx-chart', Rx.charts.createChartComponent('rx-chart'));
     app.mount('#app');
   });
 })();

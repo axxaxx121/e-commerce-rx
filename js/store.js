@@ -71,6 +71,7 @@
     view: 'cockpit',                 // 当前视图（不含报告页，报告页为独立视图 Step 17）
     dataMode: 'demo',                // demo / mydata
     timeRange: { preset: 'all', ranges: resolveRange('demo', 'all', null, null) },
+    reviewTab: 'attribution',          // 复盘中心二级 Tab（Step 13 使用；预警下钻预设）
     rawData: null,                   // Step 5 演示数据 / Step 19 导入数据
     promoPeriod: null,               // 我的数据模式大促期设置（Step 19）
     csvReport: null,                 // CSV 导入报告（Step 19）
@@ -93,6 +94,7 @@
       if (!start || !end || start > end) return;
       store.timeRange = { preset: 'custom', ranges: [[start, end]] };
     },
+    setReviewTab: function (tab) { store.reviewTab = tab; },
     presetsFor: function () { return presetsFor(store.dataMode); }
   };
 })();

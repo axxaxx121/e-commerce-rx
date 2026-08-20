@@ -114,6 +114,34 @@ body::after {
 /* ---------- 图表容器 ---------- */
 .rx-chart { width: 100%; }
 
+/* ---------- 驾驶舱（design.md §4.1） ---------- */
+.cockpit-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); }
+.hero-card { grid-column: span 3; display: flex; flex-direction: column; }
+.hero-ring { position: relative; height: 190px; }
+.hero-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  pointer-events: none;
+}
+.hero-score { font-size: var(--fs-hero); font-weight: 600; line-height: 1; }
+.hero-comment { font-size: var(--fs-aux); color: var(--text-mid); text-align: center; margin: 8px 0 0; }
+.kpi-wrap { grid-column: span 9; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+/* MagicCard 渐变追踪悬停（implementation.md §2 预留手法）：鼠标位置 CSS 变量 + 径向光斑 */
+.kpi-card { position: relative; overflow: hidden; cursor: default; }
+.kpi-card::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-hover) ease;
+  background: radial-gradient(140px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand-cyan) 14%, transparent), transparent 70%);
+}
+.kpi-card:hover::before { opacity: 1; }
+.trend-card { grid-column: span 7; }
+.alerts-card { grid-column: span 5; }
+.alert-list { display: flex; flex-direction: column; gap: 8px; }
+.alert-empty { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
+.roi-card { grid-column: span 12; }
+
 /* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; position: relative; }
 .view-area::before {

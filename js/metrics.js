@@ -238,6 +238,32 @@
       return { date: date, paid: p, visitors: vis, conv: vis > 0 ? p / vis : 0 };
     });
 
+    // ---- 日序列（KPI sparkline / 趋势图 / 环比基线用） ----
+    var dGmvm = {}, dDisc = {}, dCoup = {}, dRefund = {}, dCost = {}, dSpend = {}, dPaid = {};
+    paidOrders.forEach(function (o) {
+      var d = o.date;
+      dGmvm[d] = (dGmvm[d] || 0) + o.paid;
+      dDisc[d] = (dDisc[d] || 0) + o.discount;
+      dCoup[d] = (dCoup[d] || 0) + o.coupon;
+      dRefund[d] = (dRefund[d] || 0) + o.refund;
+      dCost[d] = (dCost[d] || 0) + costMap[o.sku] * o.qty;
+      dPaid[d] = (dPaid[d] || 0) + 1;
+    });
+    trafficIn.forEach(function (t) { dSpend[t.date] = (dSpend[t.date] || 0) + t.spend; });
+    var dailySeries = Object.keys(dateSet).sort().map(function (date) {
+      var g = dGmvm[date] || 0, sp = dSpend[date] || 0, p = dPaid[date] || 0;
+      return {
+        date: date,
+        gmvm: round2(g),
+        profit: round2(g - (dDisc[date] || 0) - (dCoup[date] || 0) - (dRefund[date] || 0) - (dCost[date] || 0) - sp),
+        spend: round2(sp),
+        paid: p,
+        aov: p > 0 ? round2(g / p) : 0,
+        roi: sp > 0 ? g / sp : null,
+        conv: visByDate[date] > 0 ? p / visByDate[date] : 0
+      };
+    });
+
     // ---- 库存周转（§6.1：Σ库存 ÷ 日均销量件数） ----
     var totalStock = 0;
     products.forEach(function (p) { totalStock += p.stock; });
@@ -287,6 +313,7 @@
       promoOverview: promoOverview,
       channelDaily: channelDaily,
       dailyConv: dailyConv,
+      dailySeries: dailySeries,
       turnover: turnover
     };
   }
