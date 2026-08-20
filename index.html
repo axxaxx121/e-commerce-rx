@@ -30,6 +30,7 @@
 </div>
 
 <script>
+// BUILD:LOADER-BEGIN
 (function () {
   'use strict';
   // CDN 依赖（版本锁定，主源失败回退备用源；见 stack.md §3.1）
@@ -41,6 +42,7 @@
     { name: 'PapaParse',  urls: ['https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js',
                                  'https://unpkg.com/papaparse@5.4.1/papaparse.min.js'] }
   ];
+  // BUILD:LOCAL-LIST-BEGIN
   // 本地脚本加载顺序（stack.md §4.2，禁止调整）
   var LOCAL = [
     'js/demo.js', 'js/store.js', 'js/import.js', 'js/metrics.js', 'js/rules.js',
@@ -67,12 +69,14 @@
     if (i >= LOCAL.length) { window.dispatchEvent(new Event('rx:libs-ready')); return; }
     loadScript(LOCAL[i]).then(function () { loadLocal(i + 1); });
   }
+  // BUILD:LOCAL-LIST-END
   function start() {
     var failed = [];
     var i = 0;
     function nextLib() {
       if (i >= LIBS.length) {
         if (failed.length) { showError(failed); return; }
+        // BUILD:LOCAL-CALL
         loadLocal(0);
         return;
       }
@@ -89,6 +93,7 @@
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); }
   else { start(); }
 })();
+// BUILD:LOADER-END
 </script>
 </body>
 </html>

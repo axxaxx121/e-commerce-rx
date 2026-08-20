@@ -292,7 +292,8 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
-  window.addEventListener('rx:libs-ready', function () {
+  // 直接挂载：开发模式 app.js 为本地脚本末位（CDN 已就绪）；打包模式内联包由 rx:libs-ready 触发
+  (function mountApp() {
     // 派生 computed（architecture.md §5 状态流；store 已在 js/store.js 内自装演示数据）
     Rx.metricsCurrent = Vue.computed(function () {
       return Rx.metrics.compute(Rx.store.rawData, { ranges: Rx.store.timeRange.ranges, promo: promoFor() });
@@ -311,5 +312,5 @@
     app.component('import-panel', Rx.importPanel);
     app.component('rx-chart', Rx.charts.createChartComponent('rx-chart'));
     app.mount('#app');
-  });
+  })();
 })();
