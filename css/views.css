@@ -1,0 +1,65 @@
+/* ==========================================================================
+   views.css — 视图布局（Step 4：顶栏 + 视图容器；Step 12-17 各视图布局在此扩展）
+   约定：颜色一律 var() 引用
+   ========================================================================== */
+
+/* ---------- 顶栏（design.md §2.2：64px；选中态渐变发光下划线） ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 20px;
+  height: 64px; padding: 0 24px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.brand-logo {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--grad-brand); color: #080D1A;
+  font-weight: 700; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--glow-brand);
+}
+.brand-name { font-size: 16px; font-weight: 600; line-height: 1.2; }
+.brand-sub { font-size: 10px; color: var(--text-low); letter-spacing: 0.08em; }
+
+.tabs { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.tab-item {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border: none; background: transparent;
+  color: var(--text-mid); font-size: var(--fs-body);
+  cursor: pointer; border-radius: var(--radius-ctl);
+  white-space: nowrap;
+}
+.tab-item:hover { color: var(--text-hi); background: var(--border); }
+.tab-item.active { color: var(--text-hi); font-weight: 500; }
+.tab-item.active::after {
+  content: '';
+  position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px;
+  border-radius: 1px;
+  background: var(--grad-brand);
+  box-shadow: var(--glow-brand);
+}
+.tab-icon { width: 16px; height: 16px; flex: none; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.topbar-select {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  background: var(--bg-page); color: var(--text-hi); font-size: var(--fs-aux);
+  font-family: var(--font-stack); cursor: pointer;
+}
+.topbar-date {
+  padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  background: var(--bg-page); color: var(--text-hi); font-size: var(--fs-aux);
+  font-family: var(--font-stack);
+}
+
+/* ---------- 视图容器与占位 ---------- */
+.view-area { padding: 24px; }
+.view-placeholder {
+  max-width: 560px; margin: 80px auto; padding: 48px 24px;
+  border: 1px dashed var(--border); border-radius: var(--radius-card);
+  text-align: center;
+}
+.vp-question { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+.vp-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
