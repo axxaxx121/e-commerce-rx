@@ -25,7 +25,7 @@
     discountDaily: [0.04, 0.10],// 正常款日常折扣率区间
     couponProb: 0.25,           // 券发放概率
     couponRate: [0.03, 0.06],   // 券额/吊牌价
-    costRateRange: [0.145, 0.265],// 正常款成本/售价（按 SKU 差异化，制造毛利率分布）
+    costRateRange: [0.135, 0.255],// 正常款成本/售价（按 SKU 差异化，制造毛利率分布）
     lossCostRate: 1.02,         // 赔本款成本/售价
     lossPromoBias: 1.4,         // 赔本款大促加成（高增速但控制占比）
     normalPromoBiasRange: [0.85, 1.30], // 正常款大促增速系数（制造四象限分布）
@@ -38,12 +38,12 @@
     },
     // 渠道：slot=系列色槽位（design.md §3.1 固定映射）；gmvmShare=成交额占比目标（裁定 #11）
     channels: [
-      { key: '自然搜索', slot: 1, spendPerDay: 0,    roi: null, gmvmShare: 0.8767, ctr: 0.55 },
-      { key: '直通车',   slot: 2, spendPerDay: 1500, roi: 0.8,  gmvmShare: 0.0451, ctr: 0.70 },
-      { key: '引力魔方', slot: 3, spendPerDay: 400,  roi: 2.8,  gmvmShare: 0.0421, ctr: 0.60 },
-      { key: '淘宝客',   slot: 4, spendPerDay: 400,  roi: 1.0,  gmvmShare: 0.0150, ctr: 0.50 },
-      { key: '直播',     slot: 5, spendPerDay: 300,  roi: 1.2,  gmvmShare: 0.0135, ctr: 0.75 },
-      { key: '社交媒体', slot: 6, spendPerDay: 200,  roi: 1.0,  gmvmShare: 0.0075, ctr: 0.45 }
+      { key: '自然搜索', slot: 1, spendPerDay: 0,    roi: null, gmvmShare: 0.865,  ctr: 0.55 },
+      { key: '直通车',   slot: 2, spendPerDay: 1500, roi: 0.8,  gmvmShare: 0.0494, ctr: 0.70 },
+      { key: '引力魔方', slot: 3, spendPerDay: 400,  roi: 2.8,  gmvmShare: 0.0461, ctr: 0.60 },
+      { key: '淘宝客',   slot: 4, spendPerDay: 400,  roi: 1.3,  gmvmShare: 0.0164, ctr: 0.50 },
+      { key: '直播',     slot: 5, spendPerDay: 300,  roi: 1.2,  gmvmShare: 0.0148, ctr: 0.75 },
+      { key: '社交媒体', slot: 6, spendPerDay: 200,  roi: 1.3,  gmvmShare: 0.0082, ctr: 0.45 }
     ]
   };
 

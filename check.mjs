@@ -274,6 +274,63 @@ test('Step6 健康分各子项得分均在 0~100', () => {
   });
 });
 
+// ---------------- Step 7：预警规则引擎断言（design.md §6.3 + 裁定 #1） ----------------
+
+const rules = require('./js/rules.js');
+const ALERTS = rules.detectAlerts(M_ALL);
+
+test('Step7 预警集合恰为裁定 #1 的 5 条且级别正确', () => {
+  const ids = ALERTS.map((a) => a.id).sort();
+  assert.deepStrictEqual(ids, ['cart-loss', 'channel-roi-low', 'conv-drop', 'loss-buster', 'refund-high'],
+    '预警 = ' + JSON.stringify(ids));
+  const levelOf = {};
+  ALERTS.forEach((a) => { levelOf[a.id] = a.level; });
+  assert.strictEqual(levelOf['channel-roi-low'], 'critical');
+  assert.strictEqual(levelOf['loss-buster'], 'critical');
+  assert.strictEqual(levelOf['conv-drop'], 'warning');
+  assert.strictEqual(levelOf['cart-loss'], 'warning');
+  assert.strictEqual(levelOf['refund-high'], 'warning');
+});
+
+test('Step7 「库存周转过慢」不出现（周转 55 天 < 60 天）', () => {
+  assert.ok(!ALERTS.some((a) => a.id === 'stock-slow'));
+});
+
+test('Step7 每条预警跳转目标与 §6.3 表一致', () => {
+  const expect = {
+    'channel-roi-low': ['review', 'attribution'],
+    'loss-buster': ['review', 'products'],
+    'conv-drop': ['funnel', null],
+    'cart-loss': ['funnel', null],
+    'refund-high': ['review', 'waterfall']
+  };
+  ALERTS.forEach((a) => {
+    const e = expect[a.id];
+    assert.ok(e, a.id + ' 无预期跳转');
+    assert.strictEqual(a.targetView, e[0], a.id + ' targetView');
+    assert.strictEqual(a.targetTab, e[1], a.id + ' targetTab');
+  });
+});
+
+test('Step7 critical 排序在前', () => {
+  assert.strictEqual(ALERTS[0].level, 'critical');
+  assert.strictEqual(ALERTS[1].level, 'critical');
+});
+
+test('Step7 退款率调低至阈值以下后该预警消失', () => {
+  const clone = JSON.parse(JSON.stringify(M_ALL));
+  clone.kpi.refundRate = 0.20; // 低于女装阈值 25%
+  const after = rules.detectAlerts(clone);
+  assert.ok(!after.some((a) => a.id === 'refund-high'), '退款预警应消失');
+  assert.strictEqual(after.length, 4, '其余 4 条应保留');
+});
+
+test('Step7 直通车预警触发日期为区间末日（连续 7 天成立）', () => {
+  const a = ALERTS.find((x) => x.id === 'channel-roi-low');
+  assert.strictEqual(a.channel, '直通车');
+  assert.strictEqual(a.triggerDate, '2026-07-20');
+});
+
 // ---------------- 运行 ----------------
 let failed = 0;
 for (const t of tests) {
