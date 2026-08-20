@@ -1665,7 +1665,10 @@ window.addEventListener('rx:libs-ready', function () {
     methods: {
       close: function () { Rx.storeActions.toggleImport(false); },
       pick: function (key, e) {
-        if (e.target.files && e.target.files[0]) this.picked[key] = e.target.files[0];
+        if (e.target.files && e.target.files[0]) {
+          // Vue reactive 会代理 File 对象导致 FileReader 拒绝读取（经典陷阱）——markRaw 脱离代理
+          this.picked[key] = Vue.markRaw(e.target.files[0]);
+        }
       },
       downloadTemplates: downloadTemplates,
       exportDemo: exportDemo,
@@ -1678,6 +1681,9 @@ window.addEventListener('rx:libs-ready', function () {
         this.busy = true;
         importFiles(this.picked).then(function (report) {
           self.report = report;
+          self.busy = false;
+        }).catch(function (e) {
+          self.report = { fatal: '导入异常：' + (e && e.message ? e.message : e) };
           self.busy = false;
         });
       }
