@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>经营处方 Rx · 电商经营诊断</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/views.css">
+<link rel="stylesheet" href="css/print.css">
+</head>
+<body data-theme="dark">
+<noscript>本产品需要启用 JavaScript。</noscript>
+
+<!-- CDN 加载失败错误卡片（双源均失败时显示，颜色仅取 design.md §3.1 白名单） -->
+<div id="cdn-error" style="display:none;position:fixed;inset:0;background:#080D1A;z-index:9999;">
+  <div style="max-width:480px;margin:18vh auto;padding:32px;border:1px solid rgba(148,163,184,0.12);border-radius:14px;text-align:center;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;">
+    <div style="font-size:40px;line-height:1;">⚠️</div>
+    <h1 style="font-size:20px;font-weight:600;color:rgba(255,255,255,0.95);margin:16px 0 8px;">依赖库加载失败</h1>
+    <p style="font-size:14px;color:rgba(255,255,255,0.65);margin:0 0 16px;line-height:1.6;">
+      无法加载：<span id="cdn-error-libs" style="color:#d03b3b;"></span><br>
+      主备 CDN 均不可达。请检查网络连接，或使用离线版单文件（dist/经营处方Rx-离线版.html）。
+    </p>
+    <button onclick="location.reload()" style="padding:8px 24px;border:none;border-radius:8px;background:#22D3EE;color:#080D1A;font-size:14px;font-weight:600;cursor:pointer;">重试</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  // CDN 依赖（版本锁定，主源失败回退备用源；见 stack.md §3.1）
+  var LIBS = [
+    { name: 'Vue',        urls: ['https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js',
+                                 'https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js'] },
+    { name: 'ECharts',    urls: ['https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js',
+                                 'https://cdn.bootcdn.net/ajax/libs/echarts/5.6.0/echarts.min.js'] },
+    { name: 'PapaParse',  urls: ['https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js',
+                                 'https://unpkg.com/papaparse@5.4.1/papaparse.min.js'] }
+  ];
+  // 本地脚本加载顺序（stack.md §4.2，禁止调整）
+  var LOCAL = [
+    'js/demo.js', 'js/store.js', 'js/metrics.js', 'js/rules.js',
+    'js/simulator.js', 'js/charts.js',
+    'js/views/cockpit.js', 'js/views/review.js', 'js/views/funnel.js',
+    'js/views/rx.js', 'js/views/sandbox.js', 'js/views/report.js',
+    'js/app.js'
+  ];
+
+  function loadScript(src) {
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+  function showError(names) {
+    document.getElementById('cdn-error-libs').textContent = names.join('、');
+    document.getElementById('cdn-error').style.display = 'block';
+  }
+  function loadLocal(i) {
+    if (i >= LOCAL.length) { window.dispatchEvent(new Event('rx:libs-ready')); return; }
+    loadScript(LOCAL[i]).then(function () { loadLocal(i + 1); });
+  }
+  function start() {
+    var failed = [];
+    var i = 0;
+    function nextLib() {
+      if (i >= LIBS.length) {
+        if (failed.length) { showError(failed); return; }
+        loadLocal(0);
+        return;
+      }
+      var lib = LIBS[i++];
+      var j = 0;
+      function tryUrl() {
+        if (j >= lib.urls.length) { failed.push(lib.name); nextLib(); return; }
+        loadScript(lib.urls[j++]).then(function (ok) { ok ? nextLib() : tryUrl(); });
+      }
+      tryUrl();
+    }
+    nextLib();
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); }
+  else { start(); }
+})();
+</script>
+</body>
+</html>
