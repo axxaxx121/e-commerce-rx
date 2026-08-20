@@ -334,5 +334,92 @@
     return list;
   }
 
-  return { detectAlerts: detectAlerts, detectPrescriptions: detectPrescriptions };
+  // ================= 诊断官话术（design.md §6.5：7 视图 × 3 条模板，1 主 + 2 备，数值动态填充） =================
+  function fmtMoney(n) { return '¥' + Math.round(n).toLocaleString(); }
+  function fmtPct(x, digits) { return (x * 100).toFixed(digits === undefined ? 1 : digits) + '%'; }
+
+  // phrases(M, P, S, view) → { main, backup[] }
+  //   M = metrics 输出；P = detectPrescriptions(M)；S = simulator 输出（沙盘视图用，缺省按基线）
+  //   view ∈ cockpit / attribution / products / waterfall / funnel / rx / sandbox
+  function phrases(M, P, S, view) {
+    var out = { main: '', backup: [] };
+    var alerts = detectAlerts(M);
+    var topAlert = alerts[0] || null;
+    var paid = M.attribution.filter(function (a) { return a.roi !== null && a.spend > 0; });
+    var worst = paid.slice().sort(function (a, b) { return a.roi - b.roi; })[0] || null;
+    var best = paid.slice().sort(function (a, b) { return b.roi - a.roi; })[0] || null;
+    var losers = M.skus.filter(function (s) { return s.margin < 0; });
+    var topLoser = losers[0] || null;
+    var cart = M.funnel.find(function (x) { return x.label === '加购'; });
+    var order = M.funnel.find(function (x) { return x.label === '下单'; });
+    var cartLoss = (cart && order && cart.count > 0) ? (cart.count - order.count) / cart.count : 0;
+    var w = M.waterfall;
+    var eatenPct = w.gmvm > 0 ? (w.discount + w.refund + w.spend) / w.gmvm : 0;
+    var biggest = [
+      { name: '折扣', v: w.discount }, { name: '退款', v: w.refund },
+      { name: '渠道费', v: w.spend }, { name: '商品成本', v: w.cost }
+    ].sort(function (a, b) { return b.v - a.v; })[0];
+    var totalBenefit = P.reduce(function (s, p) { return s + (p.benefit || 0); }, 0);
+
+    if (view === 'cockpit') {
+      out.main = topAlert
+        ? ('健康分 ' + M.health.score + ' 分，' + M.health.band + '。主要毛病：' + topAlert.title + '，点它我带你去。')
+        : ('健康分 ' + M.health.score + ' 分，' + M.health.band + '。' + M.health.comment);
+      out.backup = [
+        '整体转化率 ' + fmtPct(M.kpi.conversion, 2) + '，类目基准 ' + fmtPct(M.bench.conversion, 1) + '。',
+        '退款率 ' + fmtPct(M.kpi.refundRate) + '，类目阈值 ' + fmtPct(M.bench.refundRate, 0) + '，售后侧要留意。'
+      ];
+    } else if (view === 'attribution') {
+      out.main = worst
+        ? (worst.channel + ' 每花 1 块只回来 ' + worst.roi.toFixed(2) + ' 块，典型的赔钱买流量。')
+        : '渠道整体健康，没有 ROI 低于 1 的渠道。';
+      out.backup = [
+        best ? ('最划算的是 ' + best.channel + '，ROI ' + best.roi.toFixed(2) + '，预算可以往这里倾斜。') : '暂无高 ROI 渠道。',
+        '综合 ROI ' + M.kpi.roi.toFixed(2) + '，自然流量成交占比 ' + fmtPct(1 - paid.reduce(function (s, a) { return s + a.gmvm; }, 0) / Math.max(w.gmvm, 1)) + '。'
+      ];
+    } else if (view === 'products') {
+      out.main = topLoser
+        ? (topLoser.name + ' 卖得最火却亏 ' + fmtPct(topLoser.margin) + '，卖一单亏一单。')
+        : '商品毛利结构健康，没有赔本商品。';
+      out.backup = [
+        losers.length ? ('赔本爆款有 ' + losers.length + ' 个：' + losers.map(function (s) { return s.name; }).join('、') + '，提价或捆绑是解药。') : '继续关注毛利结构。',
+        (M.skus.length >= 3)
+          ? ('销量前三的商品贡献了 ' + fmtPct((M.skus[0].gmvm + M.skus[1].gmvm + M.skus[2].gmvm) / Math.max(w.gmvm, 1)) + ' 的 GMV。')
+          : ''
+      ];
+    } else if (view === 'waterfall') {
+      out.main = '你的 GMV 有 ' + fmtPct(eatenPct) + ' 被折扣、退款和渠道费吃掉了。';
+      out.backup = [
+        '虚假繁荣指数 ' + M.prosperity.index.toFixed(3) + '（真实利润 ÷ GMV）。',
+        biggest ? ('最大侵蚀项是' + biggest.name + '（' + fmtMoney(biggest.v) + '），值得优先处理。') : ''
+      ];
+    } else if (view === 'funnel') {
+      out.main = '有 ' + fmtPct(cartLoss) + ' 的人加了购物车却不付款，催付是最便宜的解药。';
+      out.backup = [
+        '最大的流失点在「加购→下单」，流失 ' + fmtPct(cartLoss) + '。',
+        '整体转化率 ' + fmtPct(M.kpi.conversion, 2) + '，类目基准 ' + fmtPct(M.bench.conversion, 1) + '。'
+      ];
+    } else if (view === 'rx') {
+      out.main = P.length
+        ? ('我开了 ' + P.length + ' 张处方，优先级最高的是「' + P[0].prescription + '」。')
+        : '暂时没有需要开的处方，保持现状即可。';
+      out.backup = [
+        totalBenefit > 0 ? ('预期收益合计 ' + fmtMoney(totalBenefit) + '，先从第一张开始执行。') : '处方收益按当前区间估算。',
+        '勾选处方可以带入沙盘推演，验证后再执行。'
+      ];
+    } else if (view === 'sandbox') {
+      var Sx = S || { projected: { deltaProfit: 0, gmvm: 0, roi: null, verdictText: '', breakEven: null } };
+      var p = Sx.projected;
+      out.main = p.breakEven
+        ? ('按这个方案，未来 30 天利润变化 ' + fmtMoney(p.deltaProfit) + '，距盈亏平衡点还有 ' + fmtPct(Math.max(0, p.breakEven.dStar - p.breakEven.current)) + ' 安全垫。')
+        : ('按这个方案，未来 30 天利润变化 ' + fmtMoney(p.deltaProfit) + '。');
+      out.backup = [
+        '预测 GMV ' + fmtMoney(p.gmvm) + '，ROI ' + (p.roi === null ? '—' : p.roi.toFixed(2)) + '。' + p.verdictText,
+        p.breakEven ? ('盈亏平衡点在折扣 ' + fmtPct(p.breakEven.dStar) + '，再降就开始亏钱。') : '当前折扣区间内未找到盈亏平衡点。'
+      ];
+    }
+    return out;
+  }
+
+  return { detectAlerts: detectAlerts, detectPrescriptions: detectPrescriptions, phrases: phrases };
 });

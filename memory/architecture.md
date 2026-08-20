@@ -162,3 +162,11 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 **指标层**：metrics.compute(rawData, {ranges, promo, category}) 纯函数；口径关键约定——折扣/券/成本只计支付成功单（与 GMV 口径一致）；战报速览固定对比「大促期 vs 数据内其余天」不受全局筛选影响；channelDaily/dailyConv 序列供预警引擎消费；类目基准经子类目别名表归一（连衣裙→女装）。
 
 **校准旋钮**（改演示数据只动 CONFIG 顶部常量）：健康分←退款率/成本率区间/折扣区间三参数联动；利润率←成本率区间；每改必跑 node check.mjs 全量回归。
+
+## 14. 规则与沙盘层约定（Step 7-9 洞察）
+
+- **预警引擎**（rules.detectAlerts）：输入 metrics 输出，六条规则独立判断后合并排序（critical 优先）；「渠道 ROI 连续 7 天」用 channelDaily 序列扫描连续段；每条预警携带 targetView/targetTab 跳转映射供视图下钻
+- **处方引擎**（rules.detectPrescriptions）：六类处方各返回完整 Rx 结构（病名/诊断/步骤/收益/风险/优先级/沙盘预设）或 null；优先级 = 收益分档（≥8万→3/≥3万→2/>0→1）× 可执行性（1.0/0.7-0.9/0.6），剧本按 1.5×0.8 计；沙盘预设字段约定——`channelBudget`（日预算）、`convBoost{stage,value}`（环节提升，stage ∈ cart-order/detail-cart）、`discount`（负值=提价）、`refundReduction`、null（剧本）
+- **边际利润率口径**（处方收益与沙盘共用）：(GMV−折扣−券−退款−成本)/GMV；**有效毛利率 m0**（沙盘）= (GMV−折扣−券−退款−成本)/(GMV×(1−退款率))——按此定义校准可使基线参数下沙盘输出与实测利润代数精确一致
+- **沙盘模型**（simulator.compute(rawData, params)）：基线 = 近 30 天实测外推（日序列 = 实测日值）；执行 = 渠道访客×转化×客单价×(1+εd)；盈亏平衡点 = 利润归零二次方程正根（仅 d≥0 求解，d*≈53%）；执行曲线 = 基线日序列按总量缩放（可视化简化）
+- **话术引擎**（rules.phrases(M, P, S, view)）：7 视图（驾驶舱/归因/商品/穿透/漏斗/处方/沙盘）×3 条模板，1 主 2 备；全部数值动态填充，输出不得残留 { } 占位符（check.mjs 断言兜底）

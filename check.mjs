@@ -451,6 +451,47 @@ test('Step9 评语映射（Δ>0 推荐类 / Δ<0 不建议）', () => {
   assert.ok(no.projected.deltaProfit < 0);
 });
 
+// ---------------- Step 10：诊断官话术引擎断言（design.md §6.5） ----------------
+
+const S_BASE = sim.compute(D, {});
+const VIEWS10 = ['cockpit', 'attribution', 'products', 'waterfall', 'funnel', 'rx', 'sandbox'];
+
+test('Step10 7 视图话术均无未替换占位符', () => {
+  VIEWS10.forEach((v) => {
+    const ph = rules.phrases(M_ALL, RX, S_BASE, v);
+    [ph.main].concat(ph.backup).forEach((t) => {
+      assert.ok(t && !t.includes('{') && !t.includes('}'), v + ' 话术残留占位符：' + t);
+    });
+    assert.strictEqual(ph.backup.length, 2, v + ' 应恰有 2 条备选');
+  });
+});
+
+test('Step10 驾驶舱主话术包含健康分与档位，数值与 metrics 一致', () => {
+  const ph = rules.phrases(M_ALL, RX, S_BASE, 'cockpit');
+  assert.ok(ph.main.includes(M_ALL.health.score + ' 分'), ph.main);
+  assert.ok(ph.main.includes(M_ALL.health.band), ph.main);
+  assert.ok(ph.main.includes('渠道 ROI 过低'), '应包含 top 预警标题：' + ph.main);
+});
+
+test('Step10 数据变化后话术数值随之变化', () => {
+  const clone = JSON.parse(JSON.stringify(M_ALL));
+  clone.health.score = 42;
+  clone.health.band = '危险';
+  const ph2 = rules.phrases(clone, RX, S_BASE, 'cockpit');
+  assert.ok(ph2.main.includes('42 分') && ph2.main.includes('危险'), ph2.main);
+  const ph1 = rules.phrases(M_ALL, RX, S_BASE, 'cockpit');
+  assert.notStrictEqual(ph1.main, ph2.main);
+});
+
+test('Step10 沙盘话术反映推演结果（盈亏平衡点与评语）', () => {
+  const S2 = sim.compute(D, { discount: 0.30 });
+  const ph = rules.phrases(M_ALL, RX, S2, 'sandbox');
+  assert.ok(ph.main.includes('盈亏平衡点'), ph.main);
+  assert.ok(ph.backup.some((t) => t.includes('不建议')), ph.backup.join(' | '));
+  const ph0 = rules.phrases(M_ALL, RX, S_BASE, 'sandbox');
+  assert.ok(ph0.main.includes('53') || ph0.main.includes('53.2'), '基线话术应含安全垫距离：' + ph0.main);
+});
+
 // ---------------- 运行 ----------------
 let failed = 0;
 for (const t of tests) {
