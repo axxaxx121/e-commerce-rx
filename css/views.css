@@ -332,7 +332,28 @@ body::after {
   min-height: 64px;
 }
 .doctor-caret { color: var(--brand-cyan); }
-.doctor-ft { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
+.doctor-ft { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+.doctor-gear {
+  margin-left: auto;
+  border: none; background: transparent; cursor: pointer;
+  font-size: 14px; color: var(--text-low);
+  padding: 4px;
+}
+.doctor-gear:hover { color: var(--text-hi); }
+.doctor-settings { display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.doctor-key {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  background: var(--bg-page); color: var(--text-hi);
+  font-size: var(--fs-aux); font-family: var(--font-stack);
+}
+.doctor-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+}
+.doctor-avatar .doctor-ico { width: 18px; height: 18px; }
 
 /* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; position: relative; }

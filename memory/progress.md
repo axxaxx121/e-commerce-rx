@@ -71,7 +71,10 @@
 - ✅ Step 17：报告页 + 打印样式（2026-08-20 完成，验证 A/B 用户通过）
   - 产出：js/views/report.js（浅色纸质病历风/进入快照/静态浅色图表）；css/print.css（A4/隐藏 chrome/卡片不跨页）；app.js 顶栏报告模式；body 主题 light/dark 随报告页切换
   - 实现说明：图表构造器导出（Rx.reviewCharts / Rx.funnelCharts）供报告页复用，浅色主题下 V() 自动解析浅色 tokens；store 新增 lastView 记忆返回
-- 🔄 Step 18：应用装配 + AI 诊断官（进行中，**暂停点 3**，待用户复核）
+- ✅ Step 18：应用装配 + AI 诊断官（2026-08-20 完成，**暂停点 3 待用户复核**）
+  - 产出：app.js Doctor 组件（EKG 心电图标悬浮钮/玻璃面板/打字机 30ms/换一句/随视图与数据联动/打印隐藏）
+  - 增强：**可选真 AI 深度解读**——⚙ 设置 API Key（localStorage）→ 浏览器直连 Anthropic Messages API 流式解读（claude-opus-5 + 服务端回退）；无 Key/失败回退规则话术
+- ⏳ Step 19：CSV 导入（未开始）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 
 ## 暂停点

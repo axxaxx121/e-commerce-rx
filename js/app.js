@@ -99,44 +99,66 @@
     }
   };
 
-  // ================= AI 诊断官「小Rx」（design.md §6.5 交互形态） =================
+  // ================= AI 诊断官「小Rx」（design.md §6.5：规则话术 + 可选真 AI 深度解读） =================
+  // 真 AI 模式：浏览器直连 Anthropic Messages API（需用户 API Key，存 localStorage）；
+  // 无 Key 或调用失败时回退规则话术。模型默认 claude-opus-5，已启用服务端回退（refusal fallbacks）。
+  function aiContext(key) {
+    var M = Rx.metricsCurrent.value;
+    var A = Rx.alertsCurrent.value;
+    var P = Rx.rxCurrent.value;
+    var sim = Rx.simulator.compute(Rx.store.rawData, Rx.store.sandboxParams || {});
+    var L = [];
+    L.push('当前视图：' + key);
+    L.push('经营健康分 ' + M.health.score + ' 分（' + M.health.band + '）：' + M.health.comment);
+    L.push('KPI：GMV ' + Math.round(M.kpi.gmvm).toLocaleString() + ' 元，转化率 ' + (M.kpi.conversion * 100).toFixed(2) + '%，综合ROI ' + (M.kpi.roi === null ? '—' : M.kpi.roi.toFixed(2)) + '，客单价 ' + Math.round(M.kpi.aov) + ' 元，退款率 ' + (M.kpi.refundRate * 100).toFixed(1) + '%');
+    L.push('漏斗：' + M.funnel.map(function (s) { return s.label + ' ' + s.count.toLocaleString(); }).join(' → '));
+    L.push('渠道：' + M.attribution.map(function (a) { return a.channel + ' ROI ' + (a.roi === null ? '—' : a.roi.toFixed(2)); }).join('；'));
+    L.push('预警：' + (A.length ? A.map(function (a) { return a.title + '（' + a.current + '）'; }).join('；') : '无'));
+    L.push('处方：' + (P.length ? P.map(function (p) { return p.prescription; }).join('、') : '无'));
+    L.push('沙盘：基线利润 ' + Math.round(sim.baseline.profit).toLocaleString() + ' 元，方案利润 ' + Math.round(sim.projected.profit).toLocaleString() + ' 元，' + sim.projected.verdictText);
+    return L.join('\n');
+  }
+
   var Doctor = {
     template: `
       <div class="doctor" v-show="store.view !== 'report'">
         <div class="doctor-panel" v-if="open">
           <div class="doctor-hd">
             <span class="doctor-avatar">
-              <svg class="doctor-ico" viewBox="0 0 32 32">
-                <circle cx="16" cy="19" r="8.5" :fill="V('--text-hi')"/>
-                <path d="M6.5 17 A9.5 9.5 0 0 1 25.5 17 L23 13 L9 13 Z" :fill="V('--bg-page')"/>
-                <rect x="13.6" y="3.2" width="4.8" height="8" :fill="V('--status-critical')"/>
-                <rect x="12" y="4.8" width="8" height="4.8" :fill="V('--status-critical')"/>
-                <circle cx="12.8" cy="19" r="1.3" :fill="V('--bg-page')"/>
-                <circle cx="19.2" cy="19" r="1.3" :fill="V('--bg-page')"/>
+              <svg class="doctor-ico" viewBox="0 0 24 24" fill="none" :stroke="V('--accent')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h4l2-6 4 12 2-6h6"/>
               </svg>
             </span>
-            <div><div class="doctor-name">小Rx · 诊断官</div><div class="doctor-title">随视图解说数据</div></div>
+            <div><div class="doctor-name">小Rx · 诊断官</div><div class="doctor-title">{{ aiKey ? 'AI 深度解读已启用' : '随视图解说数据' }}</div></div>
+            <button class="doctor-gear" @click="showKeyInput = !showKeyInput" title="AI 设置">⚙</button>
+          </div>
+          <div class="doctor-settings" v-if="showKeyInput">
+            <input class="doctor-key" type="password" v-model="keyInput" placeholder="粘贴 Anthropic API Key（存本机）">
+            <button class="btn" @click="saveKey">保存</button>
+            <button class="btn" @click="clearKey">清除</button>
           </div>
           <div class="doctor-bubbles">
             <div class="doctor-bubble">{{ typed }}<span class="doctor-caret">▍</span></div>
           </div>
           <div class="doctor-ft">
             <button class="btn" @click="next">换一句</button>
+            <button v-if="aiKey" class="btn-primary" :disabled="aiLoading" @click="aiAsk">{{ aiLoading ? '思考中…' : 'AI 深度解读' }}</button>
           </div>
         </div>
         <button class="doctor-fab" @click="toggle" title="AI 诊断官 小Rx">
-          <svg class="doctor-ico" viewBox="0 0 32 32">
-            <circle cx="16" cy="19" r="8.5" :fill="V('--text-hi')"/>
-            <path d="M6.5 17 A9.5 9.5 0 0 1 25.5 17 L23 13 L9 13 Z" :fill="V('--bg-page')"/>
-            <rect x="13.6" y="3.2" width="4.8" height="8" :fill="V('--status-critical')"/>
-            <rect x="12" y="4.8" width="8" height="4.8" :fill="V('--status-critical')"/>
-            <circle cx="12.8" cy="19" r="1.3" :fill="V('--bg-page')"/>
-            <circle cx="19.2" cy="19" r="1.3" :fill="V('--bg-page')"/>
+          <svg class="doctor-ico" viewBox="0 0 24 24" fill="none" :stroke="V('--text-hi')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l2-6 4 12 2-6h6"/>
           </svg>
         </button>
       </div>`,
     data: function () {
-      return { store: Rx.store, V: Rx.charts.cssVar, open: false, idx: 0, typed: '', timer: null };
+      var saved = '';
+      try { saved = localStorage.getItem('rx-ai-key') || ''; } catch (e) {}
+      return {
+        store: Rx.store, V: Rx.charts.cssVar,
+        open: false, idx: 0, typed: '', timer: null,
+        aiKey: saved, keyInput: '', showKeyInput: false, aiLoading: false
+      };
     },
     computed: {
       phrases: function () {
@@ -144,10 +166,14 @@
         var key = v === 'review' ? Rx.store.reviewTab : v;
         var sim = Rx.simulator.compute(Rx.store.rawData, Rx.store.sandboxParams || {});
         return Rx.rules.phrases(Rx.metricsCurrent.value, Rx.rxCurrent.value, sim, key);
+      },
+      viewKey: function () {
+        var v = Rx.store.view;
+        return v === 'review' ? Rx.store.reviewTab : v;
       }
     },
     watch: {
-      phrases: { handler: function () { this.idx = 0; this.typePhrase(); } }
+      phrases: { handler: function () { if (!this.aiLoading) { this.idx = 0; this.typePhrase(); } } }
     },
     beforeUnmount: function () { clearInterval(this.timer); },
     methods: {
@@ -173,6 +199,81 @@
       toggle: function () {
         this.open = !this.open;
         if (this.open && !this.typed) this.typePhrase();
+      },
+      saveKey: function () {
+        var k = this.keyInput.trim();
+        if (!k) return;
+        try { localStorage.setItem('rx-ai-key', k); } catch (e) {}
+        this.aiKey = k;
+        this.keyInput = '';
+        this.showKeyInput = false;
+      },
+      clearKey: function () {
+        try { localStorage.removeItem('rx-ai-key'); } catch (e) {}
+        this.aiKey = '';
+        this.keyInput = '';
+      },
+      // 真 AI 深度解读：流式直连 Anthropic Messages API（CORS 直连 + 服务端回退）
+      aiAsk: function () {
+        var self = this;
+        if (!this.aiKey || this.aiLoading) return;
+        this.aiLoading = true;
+        this.typed = '';
+        var body = {
+          model: 'claude-opus-5',
+          max_tokens: 4096,
+          stream: true,
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+          system: '你是电商经营诊断产品「经营处方 Rx」中的 AI 诊断官「小Rx」。基于用户提供的经营数据与当前视图，用通俗易懂的中文给出诊断解读与 1-2 条可执行建议。回答不超过 150 字，直接输出正文，不要寒暄。',
+          messages: [{ role: 'user', content: aiContext(this.viewKey) }]
+        };
+        fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': this.aiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify(body)
+        }).then(function (res) {
+          if (!res.ok) {
+            return res.text().then(function (t) {
+              self.typed = 'AI 调用失败（HTTP ' + res.status + '）：' + t.slice(0, 140) + '。可继续用规则话术。';
+              self.aiLoading = false;
+            });
+          }
+          var reader = res.body.getReader();
+          var decoder = new TextDecoder();
+          var buf = '';
+          function pump() {
+            return reader.read().then(function (r) {
+              if (r.done) { self.aiLoading = false; return; }
+              buf += decoder.decode(r.value, { stream: true });
+              var parts = buf.split('\n\n');
+              buf = parts.pop();
+              parts.forEach(function (chunk) {
+                chunk.split('\n').forEach(function (line) {
+                  if (line.indexOf('data: ') !== 0) return;
+                  var data = line.slice(6);
+                  if (data === '[DONE]') return;
+                  try {
+                    var ev = JSON.parse(data);
+                    if (ev.type === 'content_block_delta' && ev.delta && ev.delta.text) {
+                      self.typed += ev.delta.text;
+                    }
+                  } catch (e) { /* 忽略不完整帧 */ }
+                });
+              });
+              return pump();
+            });
+          }
+          return pump();
+        }).catch(function (e) {
+          self.typed = '网络错误：' + e.message + '。可继续用规则话术。';
+          self.aiLoading = false;
+        });
       }
     }
   };

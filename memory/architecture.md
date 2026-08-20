@@ -178,3 +178,10 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 - **数据装配**（app.js 在 rx:libs-ready 时）：`store.rawData = demo.generate()` → 派生 `Rx.metricsCurrent / alertsCurrent / rxCurrent` 三个 Vue computed（metrics 以 store.timeRange.ranges 为依赖）——时间筛选切换全站自动重算；视图通过 Rx.views 注册表接入
 - **驾驶舱手法落地**：hero 数字滚动 = watch + rAF 600ms（尊重 reduced-motion）；MagicCard 渐变追踪 = mousemove 写 --mx/--my 到卡片 + `::before` 径向光斑（color-mix 品牌青 14%）；趋势双面板共享时间轴不用双轴；环比 Δ = 同一 metrics.compute 对前移等长区间二次计算
 - **视图零公式**：视图只调纯函数 API（metrics.compute/rules/simulator）与展示级格式化，禁止在视图层写指标公式；区间算术等展示辅助允许视图内私有工具
+
+## 16. AI 诊断官（Step 18 洞察）
+
+- **双层架构**：默认规则话术（rules.phrases，零成本零网络）；可选**真 AI 深度解读**——面板 ⚙ 录入 API Key（localStorage 'rx-ai-key'）→ fetch 直连 `https://api.anthropic.com/v1/messages`，流式 SSE（content_block_delta 文本增量）写入气泡；无 Key 或失败回退规则话术
+- **AI 请求规范**：模型 claude-opus-5；headers 含 `anthropic-dangerous-direct-browser-access: true`（浏览器直连必需）与 `anthropic-version: 2023-06-01`；请求体 `betas: ['server-side-fallback-2026-07-01']` + `fallbacks: 'default'`（服务端回退）；system = 诊断官角色约束（≤150 字、直接正文）；context = 当前视图 + 健康分/KPI/漏斗/渠道/预警/处方/沙盘摘要（aiContext 组装）
+- **图标**：心电监护线（EKG 折线 stroke 图标）——比人脸好画且呼应「脉诊」隐喻；悬浮钮渐变底 + 白线、面板头像描边圆 + 强调色线
+- **交互约定**：AI 加载中禁止规则话术自动重打（aiLoading 守卫）；Key 只存本机 localStorage，不进入任何请求日志
