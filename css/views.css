@@ -184,6 +184,42 @@ body::after {
 .diag-card .btn-primary { align-self: flex-start; }
 .trend-card { grid-column: span 12; }
 
+/* ---------- 处方笺（design.md §4.4） ---------- */
+.rx-view { display: flex; flex-direction: column; gap: var(--gap); }
+.rx-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap); align-items: start; }
+.rx-card { position: relative; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; gap: 8px; transition: border-color var(--dur-hover) ease, box-shadow var(--dur-hover) ease; }
+.rx-card:hover { border-color: var(--accent); }
+/* 最高优先级：渐变描边 + 品牌光晕（implementation.md §2 重点卡片描边） */
+.rx-card.rx-top { border-color: color-mix(in srgb, var(--brand-cyan) 45%, transparent); box-shadow: var(--shadow-card), 0 0 20px -6px var(--glow-brand); }
+.rx-mark {
+  position: absolute; top: -18px; right: 8px;
+  font-size: 96px; font-weight: 700; line-height: 1;
+  color: var(--text-mid); opacity: 0.07;
+  pointer-events: none;
+}
+.rx-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rx-no, .rx-date { font-size: var(--fs-aux); color: var(--text-low); }
+.rx-check { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-aux); color: var(--text-mid); cursor: pointer; }
+.rx-disease { font-size: 16px; font-weight: 600; }
+.rx-diag { font-size: var(--fs-aux); color: var(--text-mid); }
+.rx-pres { font-size: var(--fs-body); color: var(--brand-cyan); font-weight: 500; }
+.rx-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-body); color: var(--text-mid); }
+.rx-foot { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
+.rx-benefit { font-size: var(--fs-body); font-weight: 600; color: var(--status-good); }
+.rx-risk { font-size: var(--fs-aux); color: var(--text-mid); }
+/* 底部操作栏：玻璃拟态悬浮 */
+.rx-bar {
+  position: sticky; bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px var(--pad-card);
+  background: color-mix(in srgb, var(--bg-card) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.rx-count { font-size: var(--fs-body); color: var(--text-mid); }
+
 /* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; position: relative; }
 .view-area::before {

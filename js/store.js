@@ -95,6 +95,7 @@
       store.timeRange = { preset: 'custom', ranges: [[start, end]] };
     },
     setReviewTab: function (tab) { store.reviewTab = tab; },
+    setSandboxParams: function (params) { store.sandboxParams = params; },
     presetsFor: function () { return presetsFor(store.dataMode); }
   };
 })();
