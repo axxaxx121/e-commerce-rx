@@ -226,7 +226,15 @@
         clearTimeout(this.timer);
         this.timer = setTimeout(function () {
           if (!Rx.store.rawData) return;
-          self.projection = Rx.simulator.compute(Rx.store.rawData, self.params);
+          // 滑杆存百分比、simulator 期望小数：调用前统一换算
+          self.projection = Rx.simulator.compute(Rx.store.rawData, {
+            channelBudget: self.params.channelBudget,
+            convBoost: self.params.convBoost,
+            discount: self.params.discount / 100,
+            aovDelta: self.params.aovDelta / 100,
+            repurchase: self.params.repurchase / 100,
+            refundReduction: self.params.refundReduction
+          });
         }, 100);
       },
       applyPresets: function (sp) {
