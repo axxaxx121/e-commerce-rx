@@ -74,8 +74,8 @@ window.addEventListener('rx:libs-ready', function () {
       xAxis: Object.assign(A(true), { type: 'category', boundaryGap: false, data: ['D1','D2','D3','D4','D5','D6','D7','D8','D9','D10'] }),
       yAxis: Object.assign(A(false), { type: 'value' }),
       series: [
-        Object.assign(Rx.charts.lineStyle(false), { name: '执行方案', color: V('--series-1'), endLabel: { show: true, distance: 10, formatter: '执行', color: V('--text-hi'), backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6] }, data: [100, 104, 108, 113, 118, 122, 127, 132, 137, 142] }),
-        Object.assign(Rx.charts.lineStyle(false), { name: '不执行', color: V('--text-low'), lineStyle: { width: 2, type: 'dashed' }, endLabel: { show: true, distance: 26, formatter: '不执行', color: V('--text-mid'), backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6] }, data: [100, 101, 99, 102, 103, 101, 104, 103, 105, 106] })
+        Object.assign(Rx.charts.lineStyle(false), { name: '执行方案', color: V('--series-1'), endLabel: { show: true, distance: 16, align: 'left', formatter: '执行', color: V('--text-hi'), backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6] }, data: [100, 104, 108, 113, 118, 122, 127, 132, 137, 142] }),
+        Object.assign(Rx.charts.lineStyle(false), { name: '不执行', color: V('--text-low'), lineStyle: { width: 2, type: 'dashed' }, endLabel: { show: true, distance: 16, align: 'left', formatter: '不执行', color: V('--text-mid'), backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6] }, data: [100, 101, 99, 102, 103, 101, 104, 103, 105, 106] })
       ]
     } },
     { name: '单线', option: {
