@@ -136,7 +136,8 @@
     items.forEach(function (it) {
       var v = it.value;
       // 官方瀑布模式：透明底座存累计起点（负数段从下降后的位置起），主系列存纯增量
-      base.push(cum + (v < 0 ? v : 0));
+      // 收尾柱（真实利润）为最终结果柱：从 0 基线起，不从上一段顶端叠
+      base.push(it.kind === 'tail' ? 0 : cum + (v < 0 ? v : 0));
       var color = it.kind === 'head' ? V('--accent')
         : it.kind === 'tail' ? (v >= 0 ? V('--accent') : V('--status-critical'))
         : V('--text-low');
