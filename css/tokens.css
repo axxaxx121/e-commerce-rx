@@ -1,0 +1,113 @@
+/* ==========================================================================
+   tokens.css — 设计 tokens（design.md §3.1 / §3.2 / §3.3 / §3.4 / §9）
+   约定：
+   1. 全站颜色只允许出现在本文件；组件与图表一律引用变量，禁止裸色值
+   2. check.mjs 白名单扫描兜底：任何文件出现本文件之外的色值即 FAIL
+   3. 改动任何系列色 / 状态色 / 色阶，须重跑 dataviz 验证器并同步 design.md §3.1 与 check.mjs 白名单
+   ========================================================================== */
+
+:root {
+  /* ---- 品牌 ---- */
+  --brand-cyan: #22D3EE;
+  --brand-indigo: #6366F1;
+  --brand-teal: #0E7490; /* 报告页主色 */
+  --grad-brand: linear-gradient(135deg, #22D3EE, #6366F1);
+
+  /* ---- 系列色·深色 8 槽（固定顺序，颜色跟随实体禁止循环取色） ---- */
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+
+  /* ---- 系列色·浅色 8 槽（报告页） ---- */
+  --series-light-1: #2a78d6;
+  --series-light-2: #eb6834;
+  --series-light-3: #1baf7a;
+  --series-light-4: #eda100;
+  --series-light-5: #e87ba4;
+  --series-light-6: #008300;
+  --series-light-7: #4a3aa7;
+  --series-light-8: #e34948;
+
+  /* ---- 序数青阶（漏斗专用，浅端=高流量层） ---- */
+  --ordinal-1: #155E75;
+  --ordinal-2: #0E7490;
+  --ordinal-3: #0891B2;
+  --ordinal-4: #06B6D4;
+  --ordinal-5: #22D3EE;
+  --ordinal-6: #67E8F9;
+
+  /* ---- 发散色对（毛利率 / ROI 极性，蓝↔红 + 中性灰中点） ---- */
+  --diverge-blue: #3987e5;
+  --diverge-red: #e66767;
+  --diverge-mid: #383835;
+  --diverge-mid-light: #f0efec;
+
+  /* ---- 状态色（固定不变，永远配 icon+文字） ---- */
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+
+  /* ---- 效果 ---- */
+  --glow-brand: rgba(34,211,238,0.35);
+
+  /* ---- 字体与数字（§3.2：全站无衬线，无展示字体） ---- */
+  --font-stack: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --fs-hero: 40px;
+  --fs-kpi: 28px;
+  --fs-title: 14px;
+  --fs-body: 13px;
+  --fs-aux: 12px;
+  --fs-table: 12.5px;
+
+  /* ---- 形状与间距（§3.3，4px 基网格） ---- */
+  --radius-card: 14px;
+  --radius-ctl: 8px;
+  --space-1: 4px;
+  --gap: 16px;
+  --pad-card: 20px;
+
+  /* ---- 动效时长（§9） ---- */
+  --dur-view: 200ms;
+  --dur-stagger: 30ms;
+  --dur-kpi: 600ms;
+  --dur-breathe: 1.6s;
+  --dur-type: 30ms;
+}
+
+/* 深色主题（驾驶舱，默认） */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #080D1A;
+  --bg-card: #0F172A;
+  --border: rgba(148,163,184,0.12);
+  --text-hi: rgba(255,255,255,0.95);
+  --text-mid: rgba(255,255,255,0.65);
+  --text-low: #898781;
+  --grid: rgba(148,163,184,0.08);
+  --tooltip-bg: #1E293B;
+  --tooltip-border: rgba(255,255,255,0.12);
+  --accent: #22D3EE;
+  --shadow-card: rgba(0,0,0,0.40);
+}
+
+/* 浅色主题（报告页，纸质病历风） */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-page: #F7F5F0;
+  --bg-card: #FFFFFF;
+  --border: rgba(31,41,55,0.10);
+  --text-hi: #1F2937;
+  --text-mid: #52514E;
+  --text-low: #898781;
+  --grid: #E1E0D9;
+  --tooltip-bg: #FFFFFF;
+  --tooltip-border: rgba(31,41,55,0.10);
+  --accent: #0E7490;
+  --shadow-card: rgba(31,41,55,0.10);
+}

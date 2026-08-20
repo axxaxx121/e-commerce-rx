@@ -89,6 +89,15 @@ test('Step1 色板白名单：所有 css/js/html 中的颜色必须属于 design
   assert.deepEqual(offenders, [], '发现白名单外的颜色：\n' + offenders.join('\n'));
 });
 
+// Step 2：tokens 覆盖——tokens.css 必须包含 §3.1 白名单全部色值（tokens 是颜色唯一来源）
+test('Step2 tokens 覆盖：tokens.css 包含白名单全部色值', () => {
+  const raw = readFileSync(join(ROOT, 'css', 'tokens.css'), 'utf8');
+  const text = raw.toLowerCase().replace(/\s+/g, '');
+  const missing = [...HEX_WHITELIST.map(normalizeHex), ...RGBA_WHITELIST.map(normalizeColor)]
+    .filter((v) => !text.includes(v));
+  assert.deepEqual(missing, [], 'tokens.css 缺少白名单色值：\n' + missing.join('\n'));
+});
+
 // ---------------- 运行 ----------------
 let failed = 0;
 for (const t of tests) {
