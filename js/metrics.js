@@ -136,19 +136,22 @@
     ordersIn.forEach(function (o) { chKeys[o.channel] = true; });
     trafficIn.forEach(function (t) { chKeys[t.channel] = true; });
     var attribution = Object.keys(chKeys).map(function (key) {
-      var spendC = 0, clicksC = 0;
-      trafficIn.forEach(function (t) { if (t.channel === key) { spendC += t.spend; clicksC += t.clicks; } });
-      var gmvmC = 0, costC = 0, refundC = 0, discC = 0, coupC = 0;
+      var spendC = 0, clicksC = 0, visitorsC = 0;
+      trafficIn.forEach(function (t) { if (t.channel === key) { spendC += t.spend; clicksC += t.clicks; visitorsC += t.visitors; } });
+      var gmvmC = 0, costC = 0, refundC = 0, discC = 0, coupC = 0, paidC = 0;
       paidOrders.forEach(function (o) {
         if (o.channel === key) {
           gmvmC += o.paid; costC += costMap[o.sku] * o.qty; refundC += o.refund;
-          discC += o.discount; coupC += o.coupon;
+          discC += o.discount; coupC += o.coupon; paidC += 1;
         }
       });
       return {
         channel: key,
         spend: round2(spendC),
         clicks: clicksC,
+        visitors: visitorsC,
+        paidOrders: paidC,
+        conv: visitorsC > 0 ? paidC / visitorsC : 0,
         gmvm: round2(gmvmC),
         roi: spendC > 0 ? gmvmC / spendC : null,
         profitRate: gmvmC > 0 ? (gmvmC - discC - coupC - refundC - spendC - costC) / gmvmC : 0
@@ -316,6 +319,7 @@
     return {
       category: category,
       bench: bench,
+      promoActive: ranges.some(function (r) { return r[0] <= promo.end && r[1] >= promo.start; }),
       kpi: kpi,
       funnel: funnel,
       attribution: attribution,

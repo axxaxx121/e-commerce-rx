@@ -421,5 +421,28 @@
     return out;
   }
 
-  return { detectAlerts: detectAlerts, detectPrescriptions: detectPrescriptions, phrases: phrases };
+  // ================= 漏斗卡点原因候选（design.md §5.4 + 裁定 #5：3 条候选，数据佐证优先） =================
+  // stageKey: visit-detail / detail-cart / cart-order / order-pay
+  function detectStageCauses(M, stageKey) {
+    var table = {
+      'visit-detail': ['落地页与广告不符', '首屏加载慢', '类目/人群不匹配'],
+      'detail-cart': ['详情页卖点不足', '差评在前', '价格高于竞品'],
+      'cart-order': ['无价格锚点/限时券缺失', '大促后涨价', '运费/凑单门槛'],
+      'order-pay': ['支付方式受限', '无催付机制', '售后/退款顾虑']
+    };
+    var raw = table[stageKey] || [];
+    var refundHigh = M.kpi.refundRate > M.bench.refundRate;
+    var list = raw.map(function (text, i) {
+      var priority = false;
+      if (stageKey === 'detail-cart' && i === 1 && refundHigh) priority = true;
+      if (stageKey === 'order-pay' && i === 2 && refundHigh) priority = true;
+      if (stageKey === 'cart-order' && i === 1 && M.promoActive) priority = true;
+      if (stageKey === 'visit-detail' && i === 0 && M.kpi.conversion < M.bench.conversion) priority = true;
+      return { text: text, priority: priority };
+    });
+    list.sort(function (a, b) { return (b.priority ? 1 : 0) - (a.priority ? 1 : 0); });
+    return list;
+  }
+
+  return { detectAlerts: detectAlerts, detectPrescriptions: detectPrescriptions, phrases: phrases, detectStageCauses: detectStageCauses };
 });

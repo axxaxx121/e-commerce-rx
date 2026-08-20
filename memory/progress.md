@@ -56,8 +56,11 @@
 - ✅ Step 12：驾驶舱视图（2026-08-20 完成，验证 A/B 用户通过）
   - 产出：js/views/cockpit.js（健康分环/KPI×4 含 sparkline/趋势双面板含大促 band/预警下钻/渠道 ROI 一览）；app.js 数据装配（演示数据装入 store + metricsCurrent/alertsCurrent/rxCurrent 三个 computed）；metrics.js 新增 dailySeries；store.js 新增 reviewTab
   - 实现说明：hero 数字入场滚动 600ms；KPI 卡 MagicCard 渐变追踪悬停（CSS 变量 --mx/--my + 径向光斑）
-- 🔄 Step 13：复盘中心（进行中，待用户验证）
-- ⏳ Step 14 – 22：P0 其余（未开始）
+- ✅ Step 13：复盘中心（2026-08-20 完成，验证 A/B 用户通过）
+  - 产出：js/views/review.js（战报速览条固定对比/渠道归因四象限+联动表/商品爆发力气泡+三档排行/利润穿透瀑布+指数 meter）；metrics promoOverview 扩展利润与 ROI
+  - 实现说明：散点只画 5 个付费渠道（自然无花费 ROI 不适用，归因表完整展示 6 渠道）；气泡发散色三分档（正/近零/负）；瀑布用透明底座堆叠法
+- 🔄 Step 14：转化漏斗（进行中，待用户验证）
+- ⏳ Step 15 – 22：P0 其余（未开始）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 
 ## 暂停点
