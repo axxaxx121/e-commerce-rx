@@ -169,6 +169,20 @@ input[type="range"].slider:focus-visible { outline: 2px solid var(--accent); out
 }
 .btn-primary:hover { filter: brightness(1.08); }
 
+/* 主按钮微光扫过（Magic UI ShimmerButton；禁用态不扫） */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary:not(:disabled)::after {
+  content: '';
+  position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(105deg, transparent, color-mix(in srgb, #FFFFFF 30%, transparent), transparent);
+  transform: skewX(-20deg);
+  animation: rx-shimmer 3s ease-in-out infinite;
+}
+@keyframes rx-shimmer {
+  0%, 55% { left: -60%; }
+  100% { left: 130%; }
+}
+
 /* ---------- 无障碍 ---------- */
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -180,4 +194,5 @@ input[type="range"].slider:focus-visible { outline: 2px solid var(--accent); out
   .status-dot.breathe { animation: none; }
   .btn, .alert-item, .card-hover { transition: none; }
   .brand-logo { animation: none; }
+  .btn-primary:not(:disabled)::after { animation: none; }
 }

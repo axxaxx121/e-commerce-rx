@@ -15,7 +15,7 @@
   // 视图占位组件（后续步骤逐步替换为真实视图）
   var Placeholder = {
     props: ['q'],
-    template: '<div class="view-placeholder"><h2 class="vp-question text-grad">{{q}}</h2><p class="vp-note">视图开发中（Step 4 占位）</p></div>'
+    template: '<div class="view-placeholder card-accent"><h2 class="vp-question text-grad">{{q}}</h2><p class="vp-note">视图开发中（Step 4 占位）</p></div>'
   };
 
   // Tab 图标（16px 内联 SVG，stroke/fill 一律 currentColor，无裸色值）

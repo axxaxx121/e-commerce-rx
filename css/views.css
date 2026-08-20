@@ -3,18 +3,35 @@
    约定：颜色一律 var() 引用；氛围效果用 opacity/filter/color-mix 实现，不引入新色值
    ========================================================================== */
 
-/* ---------- 氛围背景（Aceternity 式霓虹光斑：品牌色 + 低透明度 + 大模糊，pointer-events 穿透） ---------- */
+/* ---------- 氛围背景（Aceternity 式霓虹光斑：品牌色 + 透明度 + 大模糊 + 缓慢漂移） ---------- */
 body::before, body::after {
   content: '';
   position: fixed; z-index: 0; pointer-events: none;
-  width: 42vw; height: 42vw; border-radius: 50%;
-  filter: blur(110px);
+  width: 46vw; height: 46vw; border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
 }
-body::before { top: -14vw; right: -12vw; background: var(--brand-cyan); opacity: 0.05; }
-body::after { bottom: -16vw; left: -12vw; background: var(--brand-indigo); opacity: 0.07; }
+body::before {
+  top: -16vw; right: -14vw;
+  background: var(--brand-cyan); opacity: 0.14;
+  animation: rx-aurora-1 26s ease-in-out infinite alternate;
+}
+body::after {
+  bottom: -18vw; left: -14vw;
+  background: var(--brand-indigo); opacity: 0.18;
+  animation: rx-aurora-2 32s ease-in-out infinite alternate;
+}
+@keyframes rx-aurora-1 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-7vw, 9vw) scale(1.18); }
+}
+@keyframes rx-aurora-2 {
+  from { transform: translate(0, 0) scale(1.1); }
+  to { transform: translate(7vw, -7vw) scale(0.92); }
+}
 #app { position: relative; z-index: 1; }
 
-/* ---------- 顶栏（design.md §2.2：64px 吸顶；玻璃拟态 + 选中态渐变发光） ---------- */
+/* ---------- 顶栏（design.md §2.2：64px 吸顶；玻璃拟态 + 底部渐变发光线） ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 100;
   display: flex; align-items: center; gap: 20px;
@@ -22,7 +39,13 @@ body::after { bottom: -16vw; left: -12vw; background: var(--brand-indigo); opaci
   background: color-mix(in srgb, var(--bg-card) 86%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid transparent;
+}
+.topbar::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--grad-brand); opacity: 0.5;
+  pointer-events: none;
 }
 .brand { display: flex; align-items: center; gap: 10px; flex: none; }
 .brand-logo {
@@ -30,18 +53,18 @@ body::after { bottom: -16vw; left: -12vw; background: var(--brand-indigo); opaci
   background: var(--grad-brand); color: #080D1A;
   font-weight: 700; font-size: 18px;
   display: flex; align-items: center; justify-content: center;
-  animation: rx-logo-glow 3.2s ease-in-out infinite;
+  animation: rx-logo-glow 2.8s ease-in-out infinite;
 }
 @keyframes rx-logo-glow {
   0%, 100% { box-shadow: var(--glow-brand); }
-  50% { box-shadow: var(--glow-brand), 0 0 24px 4px var(--glow-brand); }
+  50% { box-shadow: var(--glow-brand), 0 0 28px 6px var(--glow-brand); }
 }
 .brand-name { font-size: 16px; font-weight: 600; line-height: 1.2; }
 .brand-sub { font-size: 10px; color: var(--text-low); letter-spacing: 0.08em; }
 
 .tabs { display: flex; gap: 4px; flex: 1; min-width: 0; }
 .tab-item {
-  position: relative;
+  position: relative; z-index: 0;
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 14px; border: none; background: transparent;
   color: var(--text-mid); font-size: var(--fs-body);
@@ -56,6 +79,13 @@ body::after { bottom: -16vw; left: -12vw; background: var(--brand-indigo); opaci
   background: var(--grad-brand);
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
+}
+.tab-item.active::before {
+  /* 选中项后置光晕：渐变 pill + 模糊，垫在文字下方 */
+  content: '';
+  position: absolute; inset: 4px 6px; border-radius: 6px;
+  background: var(--grad-brand); opacity: 0.14;
+  filter: blur(5px); z-index: -1;
 }
 .tab-item.active .tab-icon { color: var(--brand-cyan); }
 .tab-item.active::after {
@@ -81,13 +111,23 @@ body::after { bottom: -16vw; left: -12vw; background: var(--brand-indigo); opaci
   font-family: var(--font-stack);
 }
 
-/* ---------- 视图容器与切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
-.view-area { padding: 24px; }
+/* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
+.view-area { padding: 24px; position: relative; }
+.view-area::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle, var(--text-low) 1px, transparent 1px);
+  background-size: 26px 26px;
+  opacity: 0.1;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 20%, black 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse at 50% 20%, black 20%, transparent 78%);
+}
 .view-enter-active, .view-leave-active { transition: opacity var(--dur-view) ease, transform var(--dur-view) ease; }
 .view-enter-from { opacity: 0; transform: translateY(8px); }
 .view-leave-to { opacity: 0; transform: translateY(-8px); }
 
 .view-placeholder {
+  position: relative;
   max-width: 560px; margin: 80px auto; padding: 48px 24px;
   background: color-mix(in srgb, var(--bg-card) 60%, transparent);
   border: 1px dashed var(--border); border-radius: var(--radius-card);
@@ -95,3 +135,8 @@ body::after { bottom: -16vw; left: -12vw; background: var(--brand-indigo); opaci
 }
 .vp-question { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
 .vp-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
+
+/* ---------- 动效降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none; }
+}
