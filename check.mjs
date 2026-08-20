@@ -401,6 +401,56 @@ test('Step8 沙盘预设结构正确（滑杆/转化假设/预算/退款）', ()
   assert.strictEqual(byId['promo-playbook'], null);
 });
 
+// ---------------- Step 9：沙盘模型断言（design.md §7 + 裁定 #6/#8） ----------------
+
+const sim = require('./js/simulator.js');
+const S0 = sim.compute(D, {});
+
+test('Step9 基线参数输出 = 不执行外推（偏差 <0.1%）', () => {
+  assert.ok(Math.abs(S0.projected.gmvm - S0.baseline.gmvm) / S0.baseline.gmvm < 0.001,
+    'GMV 偏差 = ' + Math.abs(S0.projected.gmvm - S0.baseline.gmvm));
+  assert.ok(Math.abs(S0.projected.profit - S0.baseline.profit) / S0.baseline.profit < 0.001,
+    '利润偏差 = ' + Math.abs(S0.projected.profit - S0.baseline.profit));
+  assert.ok(Math.abs(S0.projected.deltaProfit) < 0.01, 'Δ利润应为 0，实际 ' + S0.projected.deltaProfit);
+});
+
+test('Step9 预算重分配（直通 -30% 转投魔方）利润增量 > 0', () => {
+  const r = sim.compute(D, { channelBudget: { '直通车': 1050, '引力魔方': 850 } });
+  assert.ok(r.projected.deltaProfit > 0, 'Δ利润 = ' + r.projected.deltaProfit);
+});
+
+test('Step9 盈亏平衡点（利润归零）存在且唯一，数值 53%±5，仅正值折扣求解', () => {
+  const b = S0.projected.breakEven;
+  assert.ok(b, '盈亏平衡点应存在');
+  assert.ok(b.dStar >= 0.48 && b.dStar <= 0.58, 'd* = ' + b.dStar);
+  assert.ok(b.label.indexOf('再降') === 0, '标签 = ' + b.label);
+  const up = sim.compute(D, { discount: -0.10 });
+  assert.strictEqual(up.projected.breakEven, null, '负值提价区间不应求解');
+});
+
+test('Step9 边际衰减生效（预算超 120% 后每元访客增量打 7 折）', () => {
+  // 隔离测试：只看引力魔方预算变化带来的 GMV「增量」——
+  // 120% 预算 → 增量 = 0.2×B0×e；240% 预算 → 增量 = (0.2 + 1.2×0.7)×B0×e = 1.04×B0×e
+  // 增量比率 = 5.2；若无衰减则为 7.0
+  const g0 = S0.projected.gmvm;
+  const b12 = sim.compute(D, { channelBudget: { '引力魔方': 480 } });
+  const b24 = sim.compute(D, { channelBudget: { '引力魔方': 960 } });
+  const gain1 = b12.projected.gmvm - g0;
+  const gain2 = b24.projected.gmvm - g0;
+  const ratio = gain2 / gain1;
+  assert.ok(ratio > 5.0 && ratio < 5.4, '增量比率 = ' + ratio.toFixed(3) + '（无衰减应为 7.0）');
+});
+
+test('Step9 评语映射（Δ>0 推荐类 / Δ<0 不建议）', () => {
+  assert.strictEqual(S0.projected.verdict, 'try');
+  const strong = sim.compute(D, { convBoost: { value: 0.30 } });
+  assert.strictEqual(strong.projected.verdict, 'strong');
+  assert.ok(strong.projected.deltaProfit > 0);
+  const no = sim.compute(D, { discount: 0.20 });
+  assert.strictEqual(no.projected.verdict, 'no');
+  assert.ok(no.projected.deltaProfit < 0);
+});
+
 // ---------------- 运行 ----------------
 let failed = 0;
 for (const t of tests) {
