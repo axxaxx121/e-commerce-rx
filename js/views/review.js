@@ -351,4 +351,7 @@
       }
     }
   };
+
+  // 图表构造器导出：报告页复用（浅色主题下 V() 自动解析为浅色 tokens）
+  Rx.reviewCharts = { attrScatter: attrScatterOption, productBubble: productBubbleOption, waterfall: waterfallOption };
 })();

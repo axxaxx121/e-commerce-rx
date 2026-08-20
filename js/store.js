@@ -68,7 +68,8 @@
 
   // ---- 全局状态 ----
   var store = reactive({
-    view: 'cockpit',                 // 当前视图（不含报告页，报告页为独立视图 Step 17）
+    view: 'cockpit',                 // 当前视图（report 为独立报告页）
+    lastView: 'cockpit',             // 进入报告页前的视图（返回用）
     dataMode: 'demo',                // demo / mydata
     timeRange: { preset: 'all', ranges: resolveRange('demo', 'all', null, null) },
     reviewTab: 'attribution',          // 复盘中心二级 Tab（Step 13 使用；预警下钻预设）
@@ -82,7 +83,10 @@
   Rx.VIEWS = VIEWS;
 
   Rx.storeActions = {
-    setView: function (key) { store.view = key; },
+    setView: function (key) {
+      if (key !== 'report') store.lastView = key;
+      store.view = key;
+    },
     setDataMode: function (mode) {
       store.dataMode = mode;
       store.timeRange = { preset: 'all', ranges: resolveRange(mode, 'all', store.rawData, null) };

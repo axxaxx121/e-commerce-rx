@@ -239,6 +239,60 @@ body::after {
 .verdict-bar { display: flex; align-items: center; gap: 12px; }
 .verdict-delta { font-size: var(--fs-body); color: var(--text-hi); }
 
+/* ---------- 报告页（design.md §4.6，浅色纸质病历风；由 body[data-theme=light] 提供浅色 tokens） ---------- */
+.report-area { max-width: 900px; margin: 0 auto; }
+.report-page {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 40px 48px;
+  color: var(--text-hi);
+}
+.report-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 12px;
+}
+.report-title { font-size: 22px; font-weight: 700; }
+.report-sub { font-size: 11px; letter-spacing: 0.1em; color: var(--text-low); margin-top: 2px; }
+.report-meta { font-size: 12px; color: var(--text-mid); text-align: right; line-height: 1.7; }
+.report-section { margin: 22px 0; }
+.report-section h3 {
+  font-size: 15px; font-weight: 600;
+  color: var(--accent);
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+  margin: 0 0 12px;
+}
+.report-health { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.report-score { display: flex; align-items: baseline; gap: 8px; }
+.report-score-num { font-size: var(--fs-hero); font-weight: 700; }
+.report-band { font-size: 14px; color: var(--text-mid); }
+.report-comment { font-size: 13px; color: var(--text-mid); margin: 0; }
+.report-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.report-kpi { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-mid); }
+.report-kpi b { font-size: 18px; color: var(--text-hi); font-weight: 600; }
+.report-alert { display: flex; gap: 8px; align-items: baseline; font-size: 13px; margin: 6px 0; }
+.report-alert-mark { flex: none; }
+.report-none { font-size: 13px; color: var(--text-mid); margin: 0; }
+.report-chart { margin: 14px 0; }
+.report-fig { font-size: 12px; color: var(--text-mid); margin-bottom: 6px; }
+.report-rx-card {
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; margin: 8px 0;
+}
+.report-rx-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; flex-wrap: wrap; }
+.report-rx-benefit { color: var(--status-good); font-size: 13px; }
+.report-rx-steps { font-size: 12px; color: var(--text-mid); margin-top: 6px; line-height: 1.6; }
+.report-sim { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 10px; }
+.report-footer {
+  margin-top: 32px; padding-top: 12px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px; color: var(--text-low);
+}
+
 /* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; position: relative; }
 .view-area::before {

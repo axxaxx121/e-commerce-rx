@@ -1,0 +1,32 @@
+/* ==========================================================================
+   print.css — 报告页打印规范（design.md §4.6：A4、隐藏导航、卡片不跨页截断）
+   报告页为浅色主题（body[data-theme=light]），打印样式基于浅色 tokens
+   ========================================================================== */
+
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  /* 隐藏应用 chrome：顶栏/氛围光斑/点阵纹理/页面底色统一为纸面 */
+  .topbar { display: none !important; }
+  body::before, body::after { display: none !important; }
+  .view-area::before { display: none !important; }
+  .rx-bar { display: none !important; }
+  #cdn-error { display: none !important; }
+
+  .view-area { padding: 0; }
+  body { background: var(--bg-page); }
+
+  /* 报告纸：去阴影去描边，A4 内排版 */
+  .report-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .report-section, .report-chart, .report-rx-card { break-inside: avoid; page-break-inside: avoid; }
+}

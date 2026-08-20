@@ -34,27 +34,35 @@
           <div class="brand-logo">Rx</div>
           <div><div class="brand-name">经营处方</div><div class="brand-sub">E-COMMERCE RX</div></div>
         </div>
-        <nav class="tabs">
-          <button v-for="v in views" :key="v.key" class="tab-item" :class="{active: store.view === v.key}" @click="actions.setView(v.key)">
-            <span v-html="icon(v.key)"></span>{{v.label}}
-          </button>
-        </nav>
-        <div class="topbar-right">
-          <select class="topbar-select" :value="store.timeRange.preset" @change="onPreset($event.target.value)" title="时间范围">
-            <option v-for="p in actions.presetsFor()" :key="p.key" :value="p.key">{{p.label}}</option>
-          </select>
-          <template v-if="store.timeRange.preset === 'custom'">
-            <input class="topbar-date" type="date" :value="customStart" @change="onCustomStart($event.target.value)">
-            <input class="topbar-date" type="date" :value="customEnd" @change="onCustomEnd($event.target.value)">
-          </template>
-          <select class="topbar-select" :value="store.dataMode" @change="actions.setDataMode($event.target.value)" title="数据模式">
-            <option value="demo">演示数据</option>
-            <option value="mydata">我的数据</option>
-          </select>
-          <span v-if="store.dataMode === 'mydata' && !store.rawData" class="tag">未导入</span>
-          <button class="btn" disabled title="Step 19 启用">导入数据</button>
-          <button class="btn-primary" disabled title="Step 17 启用">导出报告</button>
-        </div>
+        <template v-if="store.view !== 'report'">
+          <nav class="tabs">
+            <button v-for="v in views" :key="v.key" class="tab-item" :class="{active: store.view === v.key}" @click="actions.setView(v.key)">
+              <span v-html="icon(v.key)"></span>{{v.label}}
+            </button>
+          </nav>
+          <div class="topbar-right">
+            <select class="topbar-select" :value="store.timeRange.preset" @change="onPreset($event.target.value)" title="时间范围">
+              <option v-for="p in actions.presetsFor()" :key="p.key" :value="p.key">{{p.label}}</option>
+            </select>
+            <template v-if="store.timeRange.preset === 'custom'">
+              <input class="topbar-date" type="date" :value="customStart" @change="onCustomStart($event.target.value)">
+              <input class="topbar-date" type="date" :value="customEnd" @change="onCustomEnd($event.target.value)">
+            </template>
+            <select class="topbar-select" :value="store.dataMode" @change="actions.setDataMode($event.target.value)" title="数据模式">
+              <option value="demo">演示数据</option>
+              <option value="mydata">我的数据</option>
+            </select>
+            <span v-if="store.dataMode === 'mydata' && !store.rawData" class="tag">未导入</span>
+            <button class="btn" disabled title="Step 19 启用">导入数据</button>
+            <button class="btn-primary" @click="actions.setView('report')">导出报告</button>
+          </div>
+        </template>
+        <template v-else>
+          <div class="topbar-right">
+            <button class="btn" @click="backFromReport">← 返回</button>
+            <button class="btn-primary" @click="printReport">打印 / 存 PDF</button>
+          </div>
+        </template>
       </header>`,
     data: function () {
       return {
@@ -67,6 +75,8 @@
     },
     methods: {
       icon: function (key) { return TAB_ICONS[key] || ''; },
+      backFromReport: function () { Rx.storeActions.setView(Rx.store.lastView || 'cockpit'); },
+      printReport: function () { window.print(); },
       onPreset: function (key) {
         if (key === 'custom') {
           var r = (this.store.timeRange.ranges && this.store.timeRange.ranges[0]) || [];
@@ -97,6 +107,11 @@
     });
     Rx.alertsCurrent = Vue.computed(function () { return Rx.rules.detectAlerts(Rx.metricsCurrent.value); });
     Rx.rxCurrent = Vue.computed(function () { return Rx.rules.detectPrescriptions(Rx.metricsCurrent.value); });
+
+    // 报告页浅色主题切换：进入 report → body 切 light（纸质病历风），离开恢复 dark
+    Vue.watch(function () { return Rx.store.view; }, function (v) {
+      document.body.dataset.theme = v === 'report' ? 'light' : 'dark';
+    });
 
     var app = Vue.createApp(App);
     app.component('top-bar', TopBar);

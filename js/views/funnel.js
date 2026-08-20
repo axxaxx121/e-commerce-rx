@@ -211,4 +211,7 @@
       goRx: function () { Rx.storeActions.setView('rx'); }
     }
   };
+
+  // 图表构造器导出：报告页复用
+  Rx.funnelCharts = { funnel: funnelOption, convTrend: convTrendOption };
 })();
