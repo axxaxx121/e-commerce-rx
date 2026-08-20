@@ -1,6 +1,6 @@
 # 经营处方 Rx · 代码级架构（architecture.md）
 
-> 版本：v0.1 草案 ｜ 日期：2026-08-20 ｜ 状态：**待用户批准**
+> 版本：v0.2 ｜ 日期：2026-08-20 ｜ 状态：已获用户批准，随实施步骤持续补充
 > 依据：design.md v1.0 / stack.md v1.0 ｜ CLAUDE.md 要求：写任何代码前必须完整阅读本文档
 
 ---
@@ -32,6 +32,7 @@ check.mjs（Node 侧，只 require demo/metrics/rules/simulator，绝不 require
 
 | 文件 | 职责 | 输出 |
 |------|------|------|
+| index.html | 产品壳：UTF-8、CSS 链接、CDN 锁版加载器与本地脚本串行加载（见 §9）、失败错误卡片 #cdn-error | DOM 入口 |
 | js/demo.js | 演示数据生成（mulberry32 固定种子，design.md §5.2 构造值） | rawData 三表 |
 | js/store.js | 全局响应式状态：视图、数据模式、时间范围、rawData、大促期设置、CSV 导入结果 | reactive 对象 |
 | js/metrics.js | design.md §6.1 全部指标 + 漏斗 + 归因 + 穿透 + 健康分（§6.2） | 指标对象（按时间区间参数化） |
@@ -44,7 +45,7 @@ check.mjs（Node 侧，只 require demo/metrics/rules/simulator，绝不 require
 | css/base.css | 组件库样式（§3.5） | 类 |
 | css/views.css | 各视图布局 | 类 |
 | css/print.css | 报告页打印规范（A4、break-inside、隐藏导航/诊断官） | 类 |
-| check.mjs | 色板白名单扫描 + 全量指标断言（Node，零依赖） | 退出码 0/1 |
+| check.mjs | 断言注册表（test() 收集、末尾顺序执行、失败计数退出码）+ 色板白名单扫描（递归 walk 跳过 .git/node_modules/vendor/dist；hex 支持 #RGB 简写归一；rgba 去空格归一；扫描 css/js/html 含自身）+ 各步骤逐步追加指标断言 | 退出码 0/1 |
 | build.mjs | 交付打包（在线版/离线版单文件） | dist/ 产物 |
 
 ## 4. 数据结构约定
@@ -114,3 +115,10 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 - `window.Rx = { demo, store, metrics, rules, simulator, charts }`
 - views 与 app 只读 `Rx.*`，不得新增全局变量；局部工具函数保持文件内私有
 - 字符串常量（视图名、渠道固定名、档位名、评语文本）集中在各自所属文件的顶部常量区
+
+## 9. 运行期加载机制（Step 1 洞察）
+
+- **CDN 顺序加载 + 双源回退**：内联加载器按 LIBS 数组顺序动态注入 script；每个库先试主源（jsdelivr），onerror 依次尝试备用源（unpkg / bootcdn）；某库双源全挂记入 failed 列表；全部库加载完，failed 非空则显示 #cdn-error 错误卡片（含失败库名与重试按钮），不再加载本地脚本
+- **本地脚本串行注入**：LOCAL 数组固定 stack.md 加载顺序（demo → store → metrics → rules → simulator → charts → views/* → app），逐次 onload 链式注入；全部就绪后派发 `rx:libs-ready` 事件供 app.js 监听
+- **错误卡片自包含**：卡片为纯内联样式的紧急 UI，不依赖任何 CSS 文件与第三方库；其颜色同样限定白名单
+- **check.mjs 结构**：test(name, fn) 注册断言 → 末尾顺序执行、逐条打印 PASS/FAIL、统计失败数 → 退出码 = 失败数>0 ? 1 : 0；色板扫描器 = 白名单集合（源自 design.md §3.1，与 tokens.css 同源维护）+ 归一化提取（#RGB 简写展开、rgba 去空格）+ 目录排除（.git/node_modules/vendor/dist）
