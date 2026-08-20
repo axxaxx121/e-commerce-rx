@@ -144,6 +144,7 @@ body::after {
 
 /* ---------- 复盘中心（design.md §4.2） ---------- */
 .review { display: flex; flex-direction: column; gap: var(--gap); }
+.review-hint { display: flex; }
 .report-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
 .strip-item {
   background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-card);

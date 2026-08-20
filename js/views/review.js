@@ -168,6 +168,9 @@
   Rx.views.review = {
     template: `
       <div class="review">
+        <div v-if="store.dataMode === 'mydata' && !store.promoPeriod" class="review-hint">
+          <span class="status-tag st-warning">⚠️ 未设置大促期：战报速览当前按「最近 30 天 vs 前 30 天」对比，可在「导入数据」面板设置</span>
+        </div>
         <div class="report-strip">
           <div class="strip-item" v-for="s in strip" :key="s.label">
             <div class="strip-label">{{ s.label }}</div>

@@ -74,7 +74,11 @@
 - ✅ Step 18：应用装配 + AI 诊断官（2026-08-20 完成，**暂停点 3 待用户复核**）
   - 产出：app.js Doctor 组件（EKG 心电图标悬浮钮/玻璃面板/打字机 30ms/换一句/随视图与数据联动/打印隐藏）
   - 增强：**可选真 AI 深度解读**——⚙ 设置 API Key（localStorage）→ 浏览器直连 Anthropic Messages API 流式解读（claude-opus-5 + 服务端回退）；无 Key/失败回退规则话术
-- ⏳ Step 19：CSV 导入（未开始）
+- ✅ Step 19：CSV 导入（2026-08-20 完成，验证 A/B 用户通过）
+  - 产出：js/import.js（模板下载带 BOM/别名匹配/GBK 检测/行级校验分级/引用一致性跳过/渠道>7折叠/大促期设置/导出演示数据）；store 数据切换重构（demoData/importedData 双源）
+  - 实现说明：mydata 大促期未设置时战报速览自动对比最近 30 天 vs 前 30 天（promoFor，裁定 #7）
+- 🔄 Step 20：时间筛选器联调（进行中，待用户验证）
+- ⏳ Step 21 – 22：P0 其余（未开始）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 
 ## 暂停点
