@@ -12,6 +12,49 @@
 <body data-theme="dark">
 <noscript>本产品需要启用 JavaScript。</noscript>
 
+<!-- ⚠️ Step 3 验证临时样例：组件库预览（验收通过后删除本块） -->
+<div id="ui-sample" style="max-width:1080px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:16px;">
+  <div class="card">
+    <div class="card-hd"><h3 class="card-title">卡片标题</h3><span class="card-sub">副标说明</span><span class="spacer"></span><button class="btn" type="button">操作</button></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+      <div class="kpi"><span class="kpi-label">GMV</span><span class="kpi-value">¥1,284,000</span><span class="kpi-delta up-good">↑ 12%</span><div class="kpi-spark"></div></div>
+      <div class="kpi"><span class="kpi-label">转化率</span><span class="kpi-value">2.6%</span><span class="kpi-delta down-bad">↓ 12%</span><div class="kpi-spark"></div></div>
+      <div class="kpi"><span class="kpi-label">退款率</span><span class="kpi-value">28%</span><span class="kpi-delta down-good">↓ 3%</span><div class="kpi-spark"></div></div>
+      <div class="kpi"><span class="kpi-label">库存周转</span><span class="kpi-value">55天</span><span class="kpi-delta up-bad">↑ 2</span><div class="kpi-spark"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><h3 class="card-title">预警列表</h3><span class="card-sub">按严重度排序</span></div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="alert-item"><span class="status-dot st-critical breathe"></span><div class="alert-body"><div class="alert-title">直通车 ROI 过低</div><div class="alert-meta">现状 0.8 / 阈值 1.0</div></div><span class="alert-date">08-19</span></div>
+      <div class="alert-item"><span class="status-dot st-warning breathe"></span><div class="alert-body"><div class="alert-title">退款率过高</div><div class="alert-meta">现状 28% / 阈值 25%</div></div><span class="alert-date">08-18</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><h3 class="card-title">Tag / Segmented / 按钮 / 滑杆</h3><span class="status-tag st-critical">⚠ 赔本渠道</span></div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="tag">爆款</span><span class="tag">利润款</span><span class="tag">引流款</span>
+        <span class="status-tag st-warning">🟠 注意</span>
+      </div>
+      <div class="segmented"><button class="seg-item active" type="button">全部</button><button class="seg-item" type="button">大促期</button><button class="seg-item" type="button">日常</button></div>
+      <div style="display:flex;gap:8px;"><button class="btn-primary" type="button">导出报告</button><button class="btn" type="button">导入数据</button><button class="btn" type="button" disabled>禁用态</button></div>
+      <input class="slider" type="range" min="0" max="100" value="40">
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><h3 class="card-title">数据表格（斑马纹 + 可排序表头 + 右对齐数字）</h3></div>
+    <table class="tbl">
+      <thead><tr><th>渠道</th><th class="sortable">花费 <span class="sort-mark">▲</span></th><th>成交额</th><th class="sortable">ROI</th><th>利润率</th></tr></thead>
+      <tbody>
+        <tr><td>直通车</td><td class="num">45,000</td><td class="num">36,200</td><td class="num">0.8</td><td class="num">-3%</td></tr>
+        <tr><td>引力魔方</td><td class="num">12,000</td><td class="num">33,600</td><td class="num">2.8</td><td class="num">22%</td></tr>
+        <tr><td>自然搜索</td><td class="num">0</td><td class="num">218,000</td><td class="num">—</td><td class="num">31%</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
 <!-- CDN 加载失败错误卡片（双源均失败时显示，颜色仅取 design.md §3.1 白名单） -->
 <div id="cdn-error" style="display:none;position:fixed;inset:0;background:#080D1A;z-index:9999;">
   <div style="max-width:480px;margin:18vh auto;padding:32px;border:1px solid rgba(148,163,184,0.12);border-radius:14px;text-align:center;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;">

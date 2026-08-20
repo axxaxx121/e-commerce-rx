@@ -1,0 +1,157 @@
+/* ==========================================================================
+   base.css — 组件库样式（design.md §3.5 组件 / §3.3 形状间距阴影 / §9 动效）
+   约定：全部颜色引用 tokens 变量；状态色必须与图标/文字成对出现（.status-dot / .status-tag）
+   ========================================================================== */
+
+/* ---------- 基础 ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-hi);
+  font-family: var(--font-stack);
+  font-size: var(--fs-body);
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; }
+
+/* ---------- 卡片 Card（§3.5：标题行 + 内容区；§3.3：14px 圆角、描边、阴影） ---------- */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--pad-card);
+  box-shadow: var(--shadow-card);
+}
+.card-hd { display: flex; align-items: center; gap: var(--gap); margin-bottom: 12px; }
+.card-title { font-size: var(--fs-title); font-weight: 500; margin: 0; }
+.card-sub { font-size: var(--fs-aux); color: var(--text-mid); }
+.card-hd .spacer { flex: 1; }
+
+/* ---------- KPI 卡（§3.5：标签·大数值·环比Δ·12点 sparkline） ---------- */
+.kpi { display: flex; flex-direction: column; gap: 6px; }
+.kpi-label { font-size: var(--fs-aux); color: var(--text-mid); }
+.kpi-value { font-size: var(--fs-kpi); font-weight: 600; line-height: 1.1; }
+/* Δ 颜色 = 方向 × 涨跌好坏（四象限全配齐） */
+.kpi-delta { font-size: var(--fs-aux); display: inline-flex; align-items: center; gap: 4px; }
+.kpi-delta.up-good { color: var(--status-good); }
+.kpi-delta.down-bad { color: var(--status-critical); }
+.kpi-delta.down-good { color: var(--status-good); }
+.kpi-delta.up-bad { color: var(--status-critical); }
+.kpi-delta.flat { color: var(--text-low); }
+.kpi-spark { height: 32px; margin-top: 4px; }
+
+/* ---------- 状态点 / 状态标签（状态色唯一出口，永远 icon+文字） ---------- */
+.status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.status-dot.st-good { background: var(--status-good); color: var(--status-good); }
+.status-dot.st-warning { background: var(--status-warning); color: var(--status-warning); }
+.status-dot.st-serious { background: var(--status-serious); color: var(--status-serious); }
+.status-dot.st-critical { background: var(--status-critical); color: var(--status-critical); }
+.status-dot.breathe { animation: rx-breathe var(--dur-breathe) ease-in-out infinite; }
+@keyframes rx-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+  50% { box-shadow: 0 0 8px 2px currentColor; opacity: 0.55; }
+}
+.status-tag { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-aux); }
+.status-tag.st-good { color: var(--status-good); }
+.status-tag.st-warning { color: var(--status-warning); }
+.status-tag.st-serious { color: var(--status-serious); }
+.status-tag.st-critical { color: var(--status-critical); }
+
+/* ---------- 预警条（§3.5：状态点呼吸灯 + 标题 + 现状 vs 阈值 + 日期，整条可点击） ---------- */
+.alert-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: var(--radius-ctl);
+  border: 1px solid var(--border); background: var(--bg-card);
+  cursor: pointer; transition: border-color var(--dur-view) ease;
+}
+.alert-item:hover { border-color: var(--accent); }
+.alert-item .status-dot { margin-top: 5px; }
+.alert-body { flex: 1; min-width: 0; }
+.alert-title { font-size: var(--fs-body); font-weight: 500; }
+.alert-meta { font-size: var(--fs-aux); color: var(--text-mid); margin-top: 2px; }
+.alert-date { font-size: var(--fs-aux); color: var(--text-low); flex: none; }
+
+/* ---------- Tag（§3.5：圆角 pill、描边浅色底） ---------- */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 10px; border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: var(--fs-aux); color: var(--text-mid);
+}
+
+/* ---------- 滑杆（§3.5：渐变轨道 + 发光滑块） ---------- */
+input[type="range"].slider {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 16px; background: transparent; cursor: pointer;
+}
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px; background: var(--grid);
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--grad-brand); box-shadow: var(--glow-brand);
+  margin-top: -6px; border: none;
+}
+input[type="range"].slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--grid); }
+input[type="range"].slider::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--grad-brand); box-shadow: var(--glow-brand); border: none;
+}
+input[type="range"].slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 数据表格（§3.5：斑马纹、可排序表头、右对齐数字 tabular-nums） ---------- */
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-table); }
+.tbl th {
+  text-align: left; font-weight: 500; font-size: var(--fs-aux);
+  color: var(--text-low); padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.tbl th.sortable { cursor: pointer; user-select: none; }
+.tbl th.sortable:hover { color: var(--text-hi); }
+.tbl th .sort-mark { color: var(--accent); }
+.tbl td { padding: 8px 12px; border-bottom: 1px solid var(--grid); color: var(--text-mid); }
+.tbl tbody tr:nth-child(even) { background: var(--grid); }
+.tbl tbody tr:hover { background: var(--border); }
+.tbl .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-hi); }
+
+/* ---------- Segmented（§3.5：分段选择器，选中项渐变底） ---------- */
+.segmented {
+  display: inline-flex; gap: 2px; padding: 2px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+}
+.segmented .seg-item {
+  padding: 4px 14px; border-radius: 6px; border: none; background: transparent;
+  font-size: var(--fs-aux); color: var(--text-mid); cursor: pointer;
+}
+.segmented .seg-item.active { background: var(--grad-brand); color: #080D1A; font-weight: 600; }
+
+/* ---------- 按钮（§3.5：主按钮品牌渐变 + 光晕） ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: var(--radius-ctl);
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-hi); font-size: var(--fs-body); cursor: pointer;
+  transition: background var(--dur-view) ease;
+}
+.btn:hover { background: var(--bg-card); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary {
+  border: none; background: var(--grad-brand); color: #080D1A;
+  font-weight: 600; box-shadow: var(--glow-brand);
+}
+.btn-primary:hover { filter: brightness(1.08); }
+
+/* ---------- 无障碍 ---------- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- 动效降级（§9） ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .status-dot.breathe { animation: none; }
+  .btn, .alert-item { transition: none; }
+}
