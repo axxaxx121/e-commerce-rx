@@ -67,15 +67,19 @@
   function copy(r) { return r.slice(); }
 
   // ---- 全局状态 ----
+  var demoData = (typeof Rx !== 'undefined' && Rx.demo) ? Rx.demo.generate() : null;
   var store = reactive({
     view: 'cockpit',                 // 当前视图（report 为独立报告页）
     lastView: 'cockpit',             // 进入报告页前的视图（返回用）
     dataMode: 'demo',                // demo / mydata
     timeRange: { preset: 'all', ranges: resolveRange('demo', 'all', null, null) },
-    reviewTab: 'attribution',          // 复盘中心二级 Tab（Step 13 使用；预警下钻预设）
-    rawData: null,                   // Step 5 演示数据 / Step 19 导入数据
-    promoPeriod: null,               // 我的数据模式大促期设置（Step 19）
+    reviewTab: 'attribution',        // 复盘中心二级 Tab（Step 13 使用；预警下钻预设）
+    rawData: demoData,               // 当前数据（演示/导入）
+    demoData: demoData,              // 演示数据（固定一份）
+    importedData: null,              // 导入数据（Step 19）
+    promoPeriod: null,               // 我的数据模式大促期设置（Step 19，裁定 #7）
     csvReport: null,                 // CSV 导入报告（Step 19）
+    importOpen: false,               // 导入面板开关（Step 19）
     sandboxParams: null              // 沙盘四项参数（Step 16）
   });
 
@@ -89,8 +93,19 @@
     },
     setDataMode: function (mode) {
       store.dataMode = mode;
+      // 数据切换：demo → 固定演示数据；mydata → 已导入数据（未导入则回退演示数据并提示）
+      store.rawData = mode === 'demo' ? store.demoData : (store.importedData || store.demoData);
       store.timeRange = { preset: 'all', ranges: resolveRange(mode, 'all', store.rawData, null) };
     },
+    setImportedData: function (raw, report) {
+      store.importedData = raw;
+      store.rawData = raw;
+      store.csvReport = report;
+      store.dataMode = 'mydata';
+      store.timeRange = { preset: 'all', ranges: resolveRange('mydata', 'all', raw, null) };
+    },
+    setPromoPeriod: function (p) { store.promoPeriod = p; },
+    toggleImport: function (v) { store.importOpen = (typeof v === 'boolean') ? v : !store.importOpen; },
     setPreset: function (key) {
       store.timeRange = { preset: key, ranges: resolveRange(store.dataMode, key, store.rawData, null) };
     },

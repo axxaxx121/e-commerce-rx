@@ -52,8 +52,8 @@
               <option value="demo">演示数据</option>
               <option value="mydata">我的数据</option>
             </select>
-            <span v-if="store.dataMode === 'mydata' && !store.rawData" class="tag">未导入</span>
-            <button class="btn" disabled title="Step 19 启用">导入数据</button>
+            <span v-if="store.dataMode === 'mydata' && !store.importedData" class="tag">未导入</span>
+            <button class="btn" @click="actions.toggleImport()">导入数据</button>
             <button class="btn-primary" @click="actions.setView('report')">导出报告</button>
           </div>
         </template>
@@ -91,7 +91,7 @@
   };
 
   var App = {
-    template: '<div><top-bar></top-bar><main class="view-area"><transition name="view" mode="out-in"><component :is="current" :key="store.view" :q="question"></component></transition></main><doctor></doctor></div>',
+    template: '<div><top-bar></top-bar><main class="view-area"><transition name="view" mode="out-in"><component :is="current" :key="store.view" :q="question"></component></transition></main><doctor></doctor><import-panel></import-panel></div>',
     data: function () { return { store: Rx.store }; },
     computed: {
       current: function () { return Rx.views[this.store.view] || Placeholder; },
@@ -278,11 +278,24 @@
     }
   };
 
+  // 大促期解析（裁定 #7）：demo 用 span 内置；mydata 用用户设置，未设置时取最近 30 天 vs 前 30 天
+  function promoFor() {
+    if (Rx.store.dataMode === 'demo') return null;
+    if (Rx.store.promoPeriod) return Rx.store.promoPeriod;
+    var end = Rx.store.rawData.span.end;
+    return { start: shiftDate(end, -29), end: end };
+  }
+  function shiftDate(s, n) {
+    var p = s.split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
   window.addEventListener('rx:libs-ready', function () {
-    // 数据装配：演示数据装入 store，派生 computed（architecture.md §5 状态流）
-    Rx.store.rawData = Rx.demo.generate();
+    // 派生 computed（architecture.md §5 状态流；store 已在 js/store.js 内自装演示数据）
     Rx.metricsCurrent = Vue.computed(function () {
-      return Rx.metrics.compute(Rx.store.rawData, { ranges: Rx.store.timeRange.ranges });
+      return Rx.metrics.compute(Rx.store.rawData, { ranges: Rx.store.timeRange.ranges, promo: promoFor() });
     });
     Rx.alertsCurrent = Vue.computed(function () { return Rx.rules.detectAlerts(Rx.metricsCurrent.value); });
     Rx.rxCurrent = Vue.computed(function () { return Rx.rules.detectPrescriptions(Rx.metricsCurrent.value); });
@@ -295,6 +308,7 @@
     var app = Vue.createApp(App);
     app.component('top-bar', TopBar);
     app.component('doctor', Doctor);
+    app.component('import-panel', Rx.importPanel);
     app.component('rx-chart', Rx.charts.createChartComponent('rx-chart'));
     app.mount('#app');
   });

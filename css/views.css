@@ -355,6 +355,31 @@ body::after {
 }
 .doctor-avatar .doctor-ico { width: 18px; height: 18px; }
 
+/* ---------- 导入面板（Step 19） ---------- */
+.modal-mask {
+  position: fixed; inset: 0; z-index: 300;
+  background: color-mix(in srgb, var(--bg-page) 60%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  width: 640px; max-height: 82vh; overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--pad-card);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.modal-hd { display: flex; align-items: center; justify-content: space-between; }
+.modal-body { display: flex; flex-direction: column; gap: 10px; }
+.import-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.import-label { font-size: var(--fs-aux); color: var(--text-mid); min-width: 72px; flex: none; }
+.import-file { font-size: var(--fs-aux); color: var(--text-low); }
+.import-report { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-ctl); }
+.import-stats { font-size: var(--fs-aux); color: var(--text-mid); }
+
 /* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; position: relative; }
 .view-area::before {
