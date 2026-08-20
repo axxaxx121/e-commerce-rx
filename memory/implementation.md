@@ -67,6 +67,12 @@
 - 刷新后仍无变化：控制台执行 getComputedStyle(document.body).getPropertyValue('--bg-card')——返回空 = CSS 未加载（排查加载路径）；返回色值 = 样式已生效但效果不足（加强参数重验）
 - 每次视觉改动后跑 node check.mjs 确认无新色值泄漏
 
+**图表标签防遮挡规范（Step 11 样例踩坑后确立）**
+- CSS 变量定义在 `body[data-theme]` 上，JS 读色必须用 `getComputedStyle(document.body)`——从 documentElement 读取返回空串，ECharts 会回退默认黑字白底
+- 线图端点标签（endLabel）：网格右侧预留 ≥64px；多系列用 distance 错位（如 10/26）；标签一律加背景徽章（tooltip 底色 + 描边 + 圆角 + 内边距）
+- markLine 标签：默认位置（end）常与端点标签或网格边界冲突——横向参考线放 start（左端），纵向参考线放 insideEndBottom（顶内侧）；同样加背景徽章
+- 参考线所在网格方向预留 top 空间（如横条图 top ≥26）
+
 ---
 
 ## 3. P0 核心闭环（Step 0 – 22）

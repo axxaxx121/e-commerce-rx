@@ -26,7 +26,7 @@ window.addEventListener('rx:libs-ready', function () {
   var charts = [
     { name: '发散横条', option: {
       tooltip: Rx.charts.tooltip(),
-      grid: { left: 8, right: 52, top: 8, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 52, top: 26, bottom: 8, containLabel: true },
       xAxis: Object.assign(A(false), { type: 'value', name: 'ROI' }),
       yAxis: Object.assign(A(true), { type: 'category', data: ['自然搜索', '直通车', '引力魔方', '淘宝客', '直播', '社交媒体'] }),
       series: [Object.assign(Rx.charts.barStyle(true), {
@@ -42,7 +42,12 @@ window.addEventListener('rx:libs-ready', function () {
         markLine: {
           silent: true, symbol: 'none',
           lineStyle: { color: V('--text-low'), width: 1 },
-          label: { color: V('--text-low'), fontSize: 11, formatter: 'ROI=1' },
+          label: {
+            position: 'insideEndBottom', formatter: 'ROI=1',
+            color: V('--text-hi'), fontSize: 11,
+            backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1,
+            borderRadius: 4, padding: [2, 6]
+          },
           data: [{ xAxis: 1 }]
         }
       })]
@@ -65,27 +70,32 @@ window.addEventListener('rx:libs-ready', function () {
     { name: '双线', option: {
       tooltip: Rx.charts.tooltip(),
       legend: Rx.charts.legend(),
-      grid: { left: 8, right: 16, top: 28, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 72, top: 28, bottom: 8, containLabel: true },
       xAxis: Object.assign(A(true), { type: 'category', boundaryGap: false, data: ['D1','D2','D3','D4','D5','D6','D7','D8','D9','D10'] }),
       yAxis: Object.assign(A(false), { type: 'value' }),
       series: [
-        Object.assign(Rx.charts.lineStyle(false), { name: '执行方案', color: V('--series-1'), endLabel: { show: true, formatter: '执行', color: V('--text-hi') }, data: [100, 104, 108, 113, 118, 122, 127, 132, 137, 142] }),
-        Object.assign(Rx.charts.lineStyle(false), { name: '不执行', color: V('--text-low'), lineStyle: { width: 2, type: 'dashed' }, endLabel: { show: true, formatter: '不执行', color: V('--text-mid') }, data: [100, 101, 99, 102, 103, 101, 104, 103, 105, 106] })
+        Object.assign(Rx.charts.lineStyle(false), { name: '执行方案', color: V('--series-1'), endLabel: { show: true, distance: 10, formatter: '执行', color: V('--text-hi'), backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6] }, data: [100, 104, 108, 113, 118, 122, 127, 132, 137, 142] }),
+        Object.assign(Rx.charts.lineStyle(false), { name: '不执行', color: V('--text-low'), lineStyle: { width: 2, type: 'dashed' }, endLabel: { show: true, distance: 26, formatter: '不执行', color: V('--text-mid'), backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6] }, data: [100, 101, 99, 102, 103, 101, 104, 103, 105, 106] })
       ]
     } },
     { name: '单线', option: {
       tooltip: Rx.charts.tooltip(),
-      grid: { left: 8, right: 48, top: 8, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 64, top: 8, bottom: 8, containLabel: true },
       xAxis: Object.assign(A(true), { type: 'category', boundaryGap: false, data: ['D1','D2','D3','D4','D5','D6','D7','D8','D9','D10'] }),
       yAxis: Object.assign(A(false), { type: 'value', name: '转化率' }),
       series: [Object.assign(Rx.charts.lineStyle(true), {
         name: '转化率', color: V('--series-1'),
-        endLabel: { show: true, formatter: '{c}%', color: V('--text-hi') },
+        endLabel: { show: true, formatter: '{c}%', color: V('--text-hi'), backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6] },
         data: [2.4, 2.5, 2.6, 2.5, 2.7, 2.6, 2.8, 2.7, 2.9, 2.9],
         markLine: {
           silent: true, symbol: 'none',
           lineStyle: { color: V('--text-low'), width: 1 },
-          label: { color: V('--text-low'), fontSize: 11, formatter: '基准 2.5%' },
+          label: {
+            position: 'start', formatter: '基准 2.5%',
+            color: V('--text-hi'), fontSize: 11,
+            backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1,
+            borderRadius: 4, padding: [2, 6]
+          },
           data: [{ yAxis: 2.5 }]
         }
       })]
