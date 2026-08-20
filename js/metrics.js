@@ -187,6 +187,8 @@
       return {
         sku: sku,
         name: p.name || sku,
+        price: p.price || 0,
+        costRate: (p.price > 0) ? (p.cost / p.price) : 0,
         sales: v.sales,
         gmvm: round2(v.gmvm),
         margin: v.gmvm > 0 ? (v.gmvm - v.cost) / v.gmvm : 0,

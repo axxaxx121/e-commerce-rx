@@ -135,5 +135,204 @@
     return alerts;
   }
 
-  return { detectAlerts: detectAlerts };
+  // ================= 处方引擎（design.md §6.4，含裁定 #3/#12） =================
+  // 边际利润率（不含渠道花费）：(GMV − 折扣 − 券 − 退款 − 成本) / GMV
+  function marginRate(M) {
+    var w = M.waterfall;
+    return w.gmvm > 0 ? (w.gmvm - w.discount - w.coupon - w.refund - w.cost) / w.gmvm : 0;
+  }
+  function round2(x) { return Math.round(x * 100) / 100; }
+
+  // 收益分档（区间收益，元）：≥8万→3；≥3万→2；>0→1
+  function benefitTier(b) {
+    if (b >= 80000) return 3;
+    if (b >= 30000) return 2;
+    return 1;
+  }
+  // 优先级 = 收益分档 × 可执行性（易 1.0 / 中 0.8 / 难 0.6，§6.4）
+  function priorityOf(tier, feas) { return round2(tier * feas); }
+
+  // 1. 渠道预算重分配（渠道 ROI < 1 → 缩减 30% 转投最高 ROI 渠道）
+  function budgetPrescription(M) {
+    var low = M.attribution.filter(function (a) { return a.roi !== null && a.roi < 1; });
+    var best = null;
+    M.attribution.forEach(function (a) {
+      if (a.roi !== null && a.spend > 0 && (!best || a.roi > best.roi)) best = a;
+    });
+    if (!low.length || !best || best.roi <= low[0].roi) return null;
+    var src = low[0]; // ROI 最低的渠道
+    var days = 60; // 演示口径 60 天；区间天数用于日预算预设
+    var realloc = round2(src.spend * 0.30);
+    var benefit = Math.round(realloc * (best.roi - src.roi) * marginRate(M));
+    var srcDaily = round2(src.spend * 0.7 / days);
+    var bestDaily = round2(best.spend / days + realloc / days);
+    var preset = { channelBudget: {} };
+    preset.channelBudget[src.channel] = srcDaily;
+    preset.channelBudget[best.channel] = bestDaily;
+    return {
+      id: 'budget-realloc',
+      disease: src.channel + ' ROI 低血症',
+      diagnosis: src.channel + ' ROI ' + src.roi.toFixed(2) + '，连续 7 天低于 1；最高效渠道 ' + best.channel + ' ROI ' + best.roi.toFixed(2),
+      prescription: '渠道预算重分配',
+      steps: [
+        src.channel + ' 预算缩减 30%（¥' + src.spend.toFixed(0) + ' → ¥' + (src.spend * 0.7).toFixed(0) + '）',
+        '等额追加至 ' + best.channel,
+        '7 天后复查两端 ROI',
+        best.channel + ' ROI 回落至 1.5 以下则停止加码'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: best.channel + ' 预算大幅增加存在边际衰减，注意分步加码',
+      priority: priorityOf(benefitTier(benefit), 0.8),
+      sandboxPreset: preset,
+      level: 'critical'
+    };
+  }
+
+  // 2. 催付 + 限时券（加购→下单流失 > 40%）
+  function cartPrescription(M) {
+    var cart = M.funnel.find(function (x) { return x.label === '加购'; });
+    var order = M.funnel.find(function (x) { return x.label === '下单'; });
+    if (!cart || !order) return null;
+    var loss = cart.count > 0 ? (cart.count - order.count) / cart.count : 0;
+    if (loss <= 0.40) return null;
+    var benefit = Math.round(cart.count * 0.10 * M.kpi.aov * marginRate(M));
+    return {
+      id: 'cart-recovery',
+      disease: '加购→下单流失症',
+      diagnosis: '加购→下单流失 ' + (loss * 100).toFixed(1) + '%（阈值 40%）',
+      prescription: '催付 + 限时优惠券',
+      steps: [
+        '下单未付订单 2 小时内短信催付',
+        '发放 ¥20 限时券（2 小时有效）',
+        '购物车 7 天未动商品再次触达',
+        '大促后 3 天内完成首轮催付'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '券成本计入利润，勿对已退款用户重复发放',
+      priority: priorityOf(benefitTier(benefit), 1.0),
+      sandboxPreset: { convBoost: { stage: 'cart-order', value: 0.10 } },
+      level: 'warning'
+    };
+  }
+
+  // 3. 提价或捆绑（赔本爆款：销量前 20% 且毛利率 < 0；收益公式见裁定 #12）
+  function raisePricePrescription(M) {
+    var topN = Math.max(1, Math.round(M.skus.length * 0.2));
+    var losers = M.skus.slice(0, topN).filter(function (s) { return s.margin < 0; });
+    if (!losers.length) return null;
+    var EPS = 1.5, P = 0.10;
+    var benefit = 0;
+    losers.forEach(function (s) {
+      var c = s.costRate !== undefined ? s.costRate : 0;
+      var perUnit = P * (1 - EPS * (1 - c) - EPS * P);
+      benefit += s.sales * s.price * perUnit;
+    });
+    benefit = Math.round(benefit);
+    return {
+      id: 'raise-price',
+      disease: '赔本爆款症',
+      diagnosis: losers.map(function (s) { return s.name + ' 毛利率 ' + (s.margin * 100).toFixed(1) + '%'; }).join('；'),
+      prescription: '提价或捆绑销售',
+      steps: [
+        '售价上调 10%，或捆绑高毛利商品组合销售',
+        '观察 7 天销量与毛利变化',
+        '销量下降超过 20% 则回退原价',
+        '同步测试新的组合定价'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '提价伤销量，弹性系数 ε=1.5 为估算值，需小步验证',
+      priority: priorityOf(benefitTier(benefit), 0.6),
+      sandboxPreset: { discount: -P },
+      level: 'critical'
+    };
+  }
+
+  // 4. 详情页优化（详情→加购低于类目基准，裁定 #3）
+  function detailPrescription(M) {
+    var detail = M.funnel.find(function (x) { return x.label === '商品详情'; });
+    var cart = M.funnel.find(function (x) { return x.label === '加购'; });
+    if (!detail || !cart) return null;
+    var conv = detail.count > 0 ? cart.count / detail.count : 0;
+    if (conv >= M.bench.detailToCart) return null;
+    var benefit = Math.round(detail.count * 0.05 * M.kpi.aov * marginRate(M));
+    return {
+      id: 'detail-optimize',
+      disease: '详情转化乏力症',
+      diagnosis: '详情→加购 ' + (conv * 100).toFixed(1) + '%（类目基准 ' + (M.bench.detailToCart * 100).toFixed(0) + '%）',
+      prescription: '详情页优化',
+      steps: [
+        '详情页主图与卖点重构',
+        '置顶好评与买家秀',
+        '客服响应提速至 30 秒内'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '改版存在波动期，A/B 测试后再全量',
+      priority: priorityOf(benefitTier(benefit), 0.7),
+      sandboxPreset: { convBoost: { stage: 'detail-cart', value: 0.05 } },
+      level: 'warning'
+    };
+  }
+
+  // 5. 质检与话术（退款率 > 类目阈值）
+  function qualityPrescription(M) {
+    if (M.kpi.refundRate <= M.bench.refundRate) return null;
+    var refundOrders = Math.round(M.kpi.paidOrders * M.kpi.refundRate);
+    var unitProfit = M.kpi.aov * marginRate(M);
+    var benefit = Math.round(refundOrders * 0.5 * unitProfit);
+    return {
+      id: 'quality-control',
+      disease: '高退款症',
+      diagnosis: '退款率 ' + (M.kpi.refundRate * 100).toFixed(1) + '%（类目阈值 ' + (M.bench.refundRate * 100).toFixed(0) + '%）',
+      prescription: '质检与售前话术',
+      steps: [
+        '抽检退款原因 TOP3',
+        '修正详情页尺码表与面料描述',
+        '售前沟通增加尺码确认话术'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '退款原因需先归因，避免盲目改描述',
+      priority: priorityOf(benefitTier(benefit), 0.9),
+      sandboxPreset: { refundReduction: 0.30 },
+      level: 'warning'
+    };
+  }
+
+  // 6. 下次大促剧本（复盘完成即生成：选品/预算节奏/预热节奏）
+  function playbookPrescription(M) {
+    var best = M.attribution.filter(function (a) { return a.roi !== null && a.spend > 0; })
+      .slice().sort(function (a, b) { return b.roi - a.roi; })[0] || null;
+    var goods = M.skus.slice(0, 5).map(function (s) { return s.name; }).join('、');
+    return {
+      id: 'promo-playbook',
+      disease: '大促综合复盘',
+      diagnosis: '复盘完成：渠道、商品、节奏建议如下',
+      prescription: '下次大促剧本',
+      steps: [
+        '选品以爆款与利润款为主（' + goods + '）',
+        best ? ('预算向高 ROI 渠道倾斜（' + best.channel + ' ROI ' + best.roi.toFixed(2) + '）') : '预算向高 ROI 渠道倾斜',
+        '提前 7 天预热蓄水，结合黄金投放时段'
+      ],
+      benefit: null,
+      benefitText: '结构性建议（选品 / 预算 / 节奏）',
+      risk: '需结合下次大促目标动态调整',
+      priority: priorityOf(1.5, 0.8),
+      sandboxPreset: null,
+      level: null
+    };
+  }
+
+  function detectPrescriptions(M) {
+    var list = [budgetPrescription(M), cartPrescription(M), raisePricePrescription(M),
+      detailPrescription(M), qualityPrescription(M), playbookPrescription(M)]
+      .filter(function (p) { return p !== null; });
+    list.sort(function (a, b) { return b.priority - a.priority; });
+    return list;
+  }
+
+  return { detectAlerts: detectAlerts, detectPrescriptions: detectPrescriptions };
 });

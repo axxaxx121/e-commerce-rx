@@ -331,6 +331,76 @@ test('Step7 直通车预警触发日期为区间末日（连续 7 天成立）',
   assert.strictEqual(a.triggerDate, '2026-07-20');
 });
 
+// ---------------- Step 8：处方规则引擎断言（design.md §6.4 + 裁定 #3/#4/#12） ----------------
+
+const RX = rules.detectPrescriptions(M_ALL);
+const RX_IDS = RX.map((p) => p.id).sort();
+
+test('Step8 处方恰为裁定 #4 的 6 张', () => {
+  assert.deepStrictEqual(RX_IDS,
+    ['budget-realloc', 'cart-recovery', 'detail-optimize', 'promo-playbook', 'quality-control', 'raise-price'],
+    '处方 = ' + JSON.stringify(RX_IDS));
+});
+
+test('Step8 每张处方字段完整', () => {
+  RX.forEach((p) => {
+    assert.ok(p.id && p.disease && p.prescription, p.id + ' 缺病名/处方名');
+    assert.ok(Array.isArray(p.steps) && p.steps.length >= 3, p.id + ' 步骤数 <3');
+    assert.ok(p.benefitText, p.id + ' 缺收益文案');
+    if (p.benefit !== null) assert.ok(p.benefit >= 0, p.id + ' 收益为负');
+    assert.ok('sandboxPreset' in p, p.id + ' 缺沙盘预设字段');
+    assert.ok(p.priority > 0, p.id + ' 优先级非法');
+  });
+});
+
+test('Step8 预算重分配收益与 §6.4 公式手算偏差 ≤10%', () => {
+  const p = RX.find((x) => x.id === 'budget-realloc');
+  // 独立手算：重分配额 = 最低 ROI 渠道花费×30%；目标 = 最高 ROI 渠道；边际利润率 = (GMV−折扣−券−退款−成本)/GMV
+  const w = M_ALL.waterfall;
+  const mRate = (w.gmvm - w.discount - w.coupon - w.refund - w.cost) / w.gmvm;
+  const lows = M_ALL.attribution.filter((a) => a.roi !== null && a.roi < 1);
+  const best = M_ALL.attribution.filter((a) => a.roi !== null && a.spend > 0)
+    .sort((a, b) => b.roi - a.roi)[0];
+  const src = lows.sort((a, b) => a.roi - b.roi)[0];
+  const expect = Math.round(src.spend * 0.30 * (best.roi - src.roi) * mRate);
+  assert.ok(Math.abs(p.benefit - expect) / Math.max(expect, 1) <= 0.10,
+    '收益 = ' + p.benefit + ' vs 手算 ' + expect);
+});
+
+test('Step8 优先级排序符合 §6.4（收益分档 × 可执行性）', () => {
+  const feas = { 'budget-realloc': 0.8, 'cart-recovery': 1.0, 'raise-price': 0.6, 'detail-optimize': 0.7, 'quality-control': 0.9, 'promo-playbook': 0.8 };
+  const tierOf = (b) => (b === null) ? 1.5 : (b >= 80000 ? 3 : (b >= 30000 ? 2 : 1));
+  const expect = RX.map((p) => Math.round(tierOf(p.benefit) * feas[p.id] * 100) / 100);
+  const got = RX.map((p) => p.priority);
+  assert.deepStrictEqual(got, expect, '排序/优先级 = ' + JSON.stringify(got));
+  for (let i = 1; i < got.length; i++) assert.ok(got[i - 1] >= got[i], '未按优先级降序');
+});
+
+test('Step8 人为消除触发条件后仅剩剧本处方', () => {
+  const clone = JSON.parse(JSON.stringify(M_ALL));
+  clone.attribution.forEach((a) => { if (a.roi !== null && a.roi < 1) a.roi = 1.2; });
+  clone.skus.forEach((s) => { if (s.margin < 0) s.margin = 0.01; });
+  clone.kpi.refundRate = 0.20;
+  const cart = clone.funnel.find((x) => x.label === '加购');
+  const order = clone.funnel.find((x) => x.label === '下单');
+  const detail = clone.funnel.find((x) => x.label === '商品详情');
+  cart.count = 55000; order.count = 38500; detail.count = 100000; // 加购→下单流失 30%、详情→加购 55%
+  const after = rules.detectPrescriptions(clone);
+  assert.deepStrictEqual(after.map((p) => p.id), ['promo-playbook'], '残留处方 = ' + JSON.stringify(after.map((p) => p.id)));
+});
+
+test('Step8 沙盘预设结构正确（滑杆/转化假设/预算/退款）', () => {
+  const byId = {};
+  RX.forEach((p) => { byId[p.id] = p.sandboxPreset; });
+  assert.deepStrictEqual(Object.keys(byId['cart-recovery'].convBoost.stage === 'cart-order' ? byId['cart-recovery'] : {}),
+    ['convBoost'], '催付预设');
+  assert.strictEqual(byId['raise-price'].discount, -0.1, '提价预设 = 滑杆负值');
+  assert.strictEqual(byId['detail-optimize'].convBoost.stage, 'detail-cart');
+  assert.strictEqual(byId['quality-control'].refundReduction, 0.30);
+  assert.ok(byId['budget-realloc'].channelBudget['直通车'] > 0 && byId['budget-realloc'].channelBudget['引力魔方'] > 0);
+  assert.strictEqual(byId['promo-playbook'], null);
+});
+
 // ---------------- 运行 ----------------
 let failed = 0;
 for (const t of tests) {
