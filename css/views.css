@@ -142,6 +142,36 @@ body::after {
 .alert-empty { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
 .roi-card { grid-column: span 12; }
 
+/* ---------- 复盘中心（design.md §4.2） ---------- */
+.review { display: flex; flex-direction: column; gap: var(--gap); }
+.report-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+.strip-item {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-card);
+  padding: 14px var(--pad-card);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.strip-label { font-size: var(--fs-aux); color: var(--text-mid); }
+.strip-pair { display: flex; flex-direction: column; gap: 6px; }
+.strip-value { font-size: var(--fs-kpi); font-weight: 600; margin-left: 8px; }
+.strip-badge { font-size: var(--fs-aux); }
+.strip-badge.up-good { color: var(--status-good); }
+.strip-badge.down-bad { color: var(--status-critical); }
+.strip-badge.up-bad { color: var(--status-critical); }
+.strip-badge.down-good { color: var(--status-good); }
+.strip-badge.flat { color: var(--text-low); }
+.review-head { display: flex; }
+.attr-grid, .product-grid { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); }
+.waterfall-grid { display: grid; grid-template-columns: 8fr 4fr; gap: var(--gap); }
+.legend-dots { display: inline-flex; gap: 12px; font-size: var(--fs-aux); color: var(--text-mid); }
+.ld-item { display: inline-flex; align-items: center; gap: 4px; }
+.ld-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.meter { display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
+.meter-track { height: 10px; border-radius: 5px; background: var(--grid); overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 5px; transition: width var(--dur-kpi) ease; }
+.meter-row { display: flex; align-items: center; gap: 10px; }
+.meter-value { font-size: var(--fs-kpi); font-weight: 600; }
+.meter-note, .waterfall-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
+
 /* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; position: relative; }
 .view-area::before {

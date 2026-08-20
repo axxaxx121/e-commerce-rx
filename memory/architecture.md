@@ -170,3 +170,11 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 - **边际利润率口径**（处方收益与沙盘共用）：(GMV−折扣−券−退款−成本)/GMV；**有效毛利率 m0**（沙盘）= (GMV−折扣−券−退款−成本)/(GMV×(1−退款率))——按此定义校准可使基线参数下沙盘输出与实测利润代数精确一致
 - **沙盘模型**（simulator.compute(rawData, params)）：基线 = 近 30 天实测外推（日序列 = 实测日值）；执行 = 渠道访客×转化×客单价×(1+εd)；盈亏平衡点 = 利润归零二次方程正根（仅 d≥0 求解，d*≈53%）；执行曲线 = 基线日序列按总量缩放（可视化简化）
 - **话术引擎**（rules.phrases(M, P, S, view)）：7 视图（驾驶舱/归因/商品/穿透/漏斗/处方/沙盘）×3 条模板，1 主 2 备；全部数值动态填充，输出不得残留 { } 占位符（check.mjs 断言兜底）
+
+## 15. 图表层与数据装配（Step 11/12 洞察）
+
+- **charts.js 零裸色值**：一切颜色经 `cssVar()` 读 tokens——**必须从 document.body 读取**（tokens 挂 `body[data-theme]`，CSS 变量只向下继承，documentElement 读空串 → ECharts 回退黑字白底，已踩坑修复）；ECharts canvas 不支持 `color-mix()`，图表颜色必须解析为具体色值
+- **markLine 标签防遮挡约定**：竖直线基准标签置 `end + distance`（悬于线顶上方）；水平线基准标签置 `insideStartTop + distance`（悬于线端上方空白区）；标签统一 pill 样式（tooltip 底 + 描边 + 圆角）；端点标签同 distance 右缘对齐
+- **数据装配**（app.js 在 rx:libs-ready 时）：`store.rawData = demo.generate()` → 派生 `Rx.metricsCurrent / alertsCurrent / rxCurrent` 三个 Vue computed（metrics 以 store.timeRange.ranges 为依赖）——时间筛选切换全站自动重算；视图通过 Rx.views 注册表接入
+- **驾驶舱手法落地**：hero 数字滚动 = watch + rAF 600ms（尊重 reduced-motion）；MagicCard 渐变追踪 = mousemove 写 --mx/--my 到卡片 + `::before` 径向光斑（color-mix 品牌青 14%）；趋势双面板共享时间轴不用双轴；环比 Δ = 同一 metrics.compute 对前移等长区间二次计算
+- **视图零公式**：视图只调纯函数 API（metrics.compute/rules/simulator）与展示级格式化，禁止在视图层写指标公式；区间算术等展示辅助允许视图内私有工具

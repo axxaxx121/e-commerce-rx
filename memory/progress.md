@@ -50,7 +50,14 @@
 - ✅ Step 10：诊断官话术引擎（2026-08-20 完成，验证 A 用户通过）
   - 产出：js/rules.js 话术部分（phrases：7 视图 × 3 条模板，1 主 2 备，数值动态填充）；check.mjs 4 项断言
   - 实现说明：全部数值从 metrics/处方/沙盘输出动态填充；输出禁止残留 { } 占位符（断言兜底）；**纯函数层（demo/metrics/rules/simulator）至此全部完成**
-- 🔄 Step 11：图表封装层（进行中，**暂停点 2**，待用户复核）
+- ✅ Step 11：图表封装层（2026-08-20 完成，**暂停点 2 用户复核通过**）
+  - 产出：js/charts.js（深色主题/配置工厂/通用组件，零裸色值经 cssVar 读 tokens）；临时图表样例（复核后已删除）
+  - 复核修复：cssVar 改从 body 读取（tokens 挂 body[data-theme]，documentElement 读空 → ECharts 黑字白底）；markLine 标签防遮挡（ROI=1 置顶悬空/基准 2.5% 置左端上方）；双线端点标签右缘对齐
+- ✅ Step 12：驾驶舱视图（2026-08-20 完成，验证 A/B 用户通过）
+  - 产出：js/views/cockpit.js（健康分环/KPI×4 含 sparkline/趋势双面板含大促 band/预警下钻/渠道 ROI 一览）；app.js 数据装配（演示数据装入 store + metricsCurrent/alertsCurrent/rxCurrent 三个 computed）；metrics.js 新增 dailySeries；store.js 新增 reviewTab
+  - 实现说明：hero 数字入场滚动 600ms；KPI 卡 MagicCard 渐变追踪悬停（CSS 变量 --mx/--my + 径向光斑）
+- 🔄 Step 13：复盘中心（进行中，待用户验证）
+- ⏳ Step 14 – 22：P0 其余（未开始）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 
 ## 暂停点

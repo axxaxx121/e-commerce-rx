@@ -200,16 +200,29 @@
     // ---- 战报速览（固定对比：大促期 vs 数据内其余天，独立于全局时间筛选） ----
     var promoOverview = (function () {
       var pg = 0, dg = 0, po = 0, dc = 0;
+      var pd = 0, pc = 0, pr = 0, pcost = 0, dd = 0, dcoup = 0, dr = 0, dcost = 0;
       orders.forEach(function (o) {
         if (!PAID_OK[o.status]) return;
-        if (o.date >= promo.start && o.date <= promo.end) { pg += o.paid; po += 1; }
-        else if (o.date >= span.start && o.date <= span.end) { dg += o.paid; dc += 1; }
+        if (o.date >= promo.start && o.date <= promo.end) {
+          pg += o.paid; po += 1; pd += o.discount; pc += o.coupon; pr += o.refund; pcost += costMap[o.sku] * o.qty;
+        } else if (o.date >= span.start && o.date <= span.end) {
+          dg += o.paid; dc += 1; dd += o.discount; dcoup += o.coupon; dr += o.refund; dcost += costMap[o.sku] * o.qty;
+        }
+      });
+      var pspend = 0, dspend = 0;
+      traffic.forEach(function (t) {
+        if (t.date >= promo.start && t.date <= promo.end) pspend += t.spend;
+        else if (t.date >= span.start && t.date <= span.end) dspend += t.spend;
       });
       return {
         promoGmvm: round2(pg), dailyGmvm: round2(dg),
         promoOrders: po, dailyOrders: dc,
         promoDays: promoDays, dailyDays: dailyDays,
-        growth: dg > 0 ? (pg / promoDays) / (dg / dailyDays) : null
+        growth: dg > 0 ? (pg / promoDays) / (dg / dailyDays) : null,
+        promoProfit: round2(pg - pd - pc - pr - pcost - pspend),
+        dailyProfit: round2(dg - dd - dcoup - dr - dcost - dspend),
+        promoRoi: pspend > 0 ? pg / pspend : null,
+        dailyRoi: dspend > 0 ? dg / dspend : null
       };
     })();
 
