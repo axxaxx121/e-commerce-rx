@@ -59,8 +59,8 @@ body::after {
   0%, 100% { box-shadow: var(--glow-brand); }
   50% { box-shadow: var(--glow-brand), 0 0 28px 6px var(--glow-brand); }
 }
-.brand-name { font-size: 16px; font-weight: 600; line-height: 1.2; }
-.brand-sub { font-size: 10px; color: var(--text-low); letter-spacing: 0.08em; }
+.brand-name { font-size: 18px; font-weight: 600; line-height: 1.2; font-family: var(--font-display); letter-spacing: 0.04em; }
+.brand-sub { font-size: 11px; color: var(--text-low); letter-spacing: 0.08em; }
 
 .tabs { display: flex; gap: 4px; flex: 1; min-width: 0; }
 .tab-item {
@@ -136,7 +136,7 @@ body::after {
   border: 1px dashed var(--border); border-radius: var(--radius-card);
   text-align: center;
 }
-.vp-question { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+.vp-question { font-size: 22px; font-weight: 600; margin: 0 0 8px; font-family: var(--font-display); letter-spacing: 0.03em; }
 .vp-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
 
 /* ---------- 动效降级 ---------- */
