@@ -41,7 +41,7 @@ check.mjs（Node 侧，只 require demo/metrics/rules/simulator，绝不 require
 | js/charts.js | ECharts 深色主题注册、通用配置工厂、图表组件封装 | 组件/工厂函数 |
 | js/views/*.js | 6 个视图组件（cockpit/review/funnel/rx/sandbox/report） | Vue 组件定义 |
 | js/app.js | 根组件装配：顶栏、视图路由、诊断官悬浮面板、启动流程 | 挂载入口 |
-| css/tokens.css | 深浅两套设计 tokens（design.md §3.1） | CSS 变量 |
+| css/tokens.css | 设计 tokens 唯一颜色来源：`:root` 跨主题常量 + `[data-theme="dark"]` / `[data-theme="light"]` 主题变量集（design.md §3.1）；组件只许 var() 引用（见 §10） | CSS 变量 |
 | css/base.css | 组件库样式（§3.5） | 类 |
 | css/views.css | 各视图布局 | 类 |
 | css/print.css | 报告页打印规范（A4、break-inside、隐藏导航/诊断官） | 类 |
@@ -122,3 +122,10 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 - **本地脚本串行注入**：LOCAL 数组固定 stack.md 加载顺序（demo → store → metrics → rules → simulator → charts → views/* → app），逐次 onload 链式注入；全部就绪后派发 `rx:libs-ready` 事件供 app.js 监听
 - **错误卡片自包含**：卡片为纯内联样式的紧急 UI，不依赖任何 CSS 文件与第三方库；其颜色同样限定白名单
 - **check.mjs 结构**：test(name, fn) 注册断言 → 末尾顺序执行、逐条打印 PASS/FAIL、统计失败数 → 退出码 = 失败数>0 ? 1 : 0；色板扫描器 = 白名单集合（源自 design.md §3.1，与 tokens.css 同源维护）+ 归一化提取（#RGB 简写展开、rgba 去空格）+ 目录排除（.git/node_modules/vendor/dist）
+
+## 10. 设计 tokens 机制（Step 2 洞察）
+
+- **三块结构**：`:root` 存跨主题常量（品牌色 / 深色 8 槽 / 浅色 8 槽 / 序数青阶 / 发散色对 / 状态色 / 字体字号 / 形状间距 / 动效时长）；`[data-theme="dark"]` 与 `[data-theme="light"]` 各存一套 chrome 变量（页面底 / 卡片面 / 描边 / 文字三级 / 网格线 / tooltip / 强调色 / 卡片阴影）
+- **颜色唯一来源**：全站色值只存在于 tokens.css；组件与图表一律 `var()` 引用；index.html 错误卡片为纯内联紧急 UI，颜色仍限白名单；check.mjs 双保险——白名单扫描（表外色 FAIL）+ tokens 覆盖（白名单全部色值必须出现，防漏槽）
+- **主题切换**：`<body data-theme="dark|light">` 属性切换即可整体换肤（报告页挂 light）；深色面色值经验证器校验，浅色面沿用同一套已通过验证的槽位
+- **状态色强制配对**：状态色一律经 .status-dot / .status-tag 组件使用（自带图标或文字）；呼吸灯动效用 currentColor 阴影（不引入新色值），并尊重 prefers-reduced-motion

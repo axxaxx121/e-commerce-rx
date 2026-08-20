@@ -16,7 +16,11 @@
   - 产出：index.html 壳（CDN 锁版 + 主备回退 + 失败错误卡片）；check.mjs（色板白名单扫描）；17 个空占位文件
   - 实现说明：本地脚本按 stack.md 顺序由加载器串行注入；库全部就绪后派发 `rx:libs-ready` 事件；错误卡片为纯内联样式的紧急 UI（颜色仍限白名单）；check.mjs 采用 test 注册表 + 失败计数退出码
   - 验证：A 通过（1/1）；B 用户通过（联网加载、断网回退、屏蔽主源走备源）
-- 🔄 Step 2：设计 tokens（进行中，待用户验证）
+- ✅ Step 2：设计 tokens（2026-08-20 完成，验证 A/B 均通过）
+  - 产出：css/tokens.css（:root 跨主题常量 + dark/light 两套主题变量集，全部色值取自 design.md §3.1）；check.mjs 追加「tokens 覆盖」断言
+  - 实现说明：颜色唯一来源约定（组件只 var() 引用，裸色值禁用）；主题经 `body[data-theme]` 属性切换；状态色走 .status-dot / .status-tag 组件并强制配对 icon+文字
+  - 验证：A 通过（2/2）；B 用户通过（深色变量值正确、light 切换生效、与 §3.1 抽查一致）
+- 🔄 Step 3：组件库样式（进行中，待用户验证）
 - ⏳ Step 3 – 22：P0 其余（未开始）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 
