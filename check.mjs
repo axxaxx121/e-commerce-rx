@@ -56,7 +56,8 @@ const WHITELIST = new Set([
 
 function collectColors(text) {
   const out = [];
-  const hexRe = /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
+  // 负向后行断言：排除 HTML 数字实体（如 &#8478;）被误识别为颜色
+  const hexRe = /(?<!&)#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
   const fnRe = /rgba?\([^)]*\)/gi;
   let m;
   while ((m = hexRe.exec(text)) !== null) out.push(normalizeHex(m[0]));

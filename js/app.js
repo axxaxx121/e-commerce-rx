@@ -23,7 +23,7 @@
     cockpit: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="9" r="4.5"/><path d="M8 9 L10.8 5.2"/><path d="M3.5 13.5 L5.5 11.5"/></svg>',
     review: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 13.5 V8.5 M6.5 13.5 V3.5 M10.5 13.5 V6 M13.5 13.5 V10.5"/></svg>',
     funnel: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 2.5 H14 L10.5 6.5 H5.5 Z"/><path d="M4.5 8.5 H11.5 L9 11.5 H7 Z"/></svg>',
-    rx: '<svg class="tab-icon" viewBox="0 0 16 16" stroke="currentColor"><text x="8" y="12.4" text-anchor="middle" font-size="11" fill="currentColor" stroke="none">&#8478;</text></svg>',
+    rx: '<svg class="tab-icon" viewBox="0 0 16 16" stroke="currentColor"><text x="8" y="12.4" text-anchor="middle" font-size="11" fill="currentColor" stroke="none">℞</text></svg>',
     sandbox: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4.5 H14 M2 8 H14 M2 11.5 H14"/><circle cx="9.5" cy="4.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="6" cy="8" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.7" fill="currentColor" stroke="none"/></svg>'
   };
 
