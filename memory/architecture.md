@@ -144,3 +144,21 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 - **store.js = 唯一状态持有者**：reactive 形状 { view, dataMode, timeRange, rawData, promoPeriod, csvReport, sandboxParams }；时间区间一律用 ranges 数组（日常预设 = 两段闭区间，metrics 按多段过滤）；预设注册表随 dataMode 切换（demo 固定三段 / mydata 近7天近30天按数据起止计算）；对外只暴露 `Rx.store` 与 `Rx.storeActions`（集中式动作 API，视图不得直接改 store）
 - **app.js 装配模式**：`Rx.views` 注册表——Step 4 起为占位组件，Step 12-17 由 js/views/*.js 注册真实组件覆盖；根组件 `<transition name="view" mode="out-in" :key="store.view">` 驱动视图切换（CSS 类约定 view-enter/leave）；Tab 图标内联 SVG 一律 stroke/fill=currentColor
 - **挂载时机**：监听 `rx:libs-ready`（loader 在全部本地脚本就绪后派发）再 createApp/mount，保证 CDN 与本地脚本顺序可靠；纯函数层不得依赖 store（check.mjs 只 require demo/metrics/rules/simulator）
+
+## 13. 演示数据五层标定管线与指标层（Step 5/6 洞察）
+
+**五层标定管线**（演示数据 = 目标导向构造，保证每条预警/断言在固定种子下稳定命中）：
+
+1. **订单生成**（目标矩阵）：日权重（大促 2.28×/末7天 0.88×）× 渠道成交占比 × SKU 权重（大促 ×promoBias：赔本款 1.4、正常款 0.85~1.30）；金额字段一律为**订单总额（单价×数量）**
+2. **标定 0 全局货币缩放**：所有金额字段（实付/退款/折扣/券/吊牌 + **商品成本**）同比例缩放至目标总 GMV——**保比率无损的关键**：只缩实付不缩成本会让成本/GMV 从 24% 飙到 63%
+3. **标定 1 渠道残差缩放**：渠道 ROI 精确（花费×ROI）
+4. **标定 2 大促/日常缩放**：大促 GMV 占比压到 0.474（⇔ 增速 1.8）
+5. **标定 3 赔本款锚定**：赔本款实付 = 成本/(1−目标毛利率)（-9.0% 精确）；必须**先于**直通车日缩放，且日缩放不触碰赔本款
+6. **标定 4 直通车日缩放**：仅非赔本款，日成交 = 花费×ROI×f_period → 日 ROI 恒 <1，保证「ROI 连续 7 天」预警稳定触发
+7. **流量表反推**：订单数按漏斗层间转化率反推曝光→访客→详情→加购；库存 = 销量×周转天数/天数
+
+**SKU 权重陷阱**：几何衰减序列（0.93^i）归一后赔本款占比意外放大 2.4×——权重归一化后必须复核占比；现用「近似均匀（0.995^i）+ 赔本款微高」保证销量 top2 且 GMV 占比 ≤8%。
+
+**指标层**：metrics.compute(rawData, {ranges, promo, category}) 纯函数；口径关键约定——折扣/券/成本只计支付成功单（与 GMV 口径一致）；战报速览固定对比「大促期 vs 数据内其余天」不受全局筛选影响；channelDaily/dailyConv 序列供预警引擎消费；类目基准经子类目别名表归一（连衣裙→女装）。
+
+**校准旋钮**（改演示数据只动 CONFIG 顶部常量）：健康分←退款率/成本率区间/折扣区间三参数联动；利润率←成本率区间；每改必跑 node check.mjs 全量回归。
