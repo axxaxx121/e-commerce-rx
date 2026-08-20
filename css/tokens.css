@@ -55,6 +55,7 @@
 
   /* ---- 效果 ---- */
   --glow-brand: rgba(34,211,238,0.35);
+  --shadow-card-lift: 0 12px 32px rgba(0,0,0,0.40);
 
   /* ---- 字体与数字（§3.2：全站无衬线，无展示字体） ---- */
   --font-stack: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
@@ -78,6 +79,7 @@
   --dur-kpi: 600ms;
   --dur-breathe: 1.6s;
   --dur-type: 30ms;
+  --dur-hover: 150ms;
 }
 
 /* 深色主题（驾驶舱，默认） */

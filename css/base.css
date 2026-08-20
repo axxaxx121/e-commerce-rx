@@ -15,6 +15,14 @@ body {
 }
 button { font-family: inherit; }
 
+/* 全局细节：选中色 / 焦点环 / 细滚动条 */
+::selection { background: var(--brand-cyan); color: #080D1A; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-low); }
+::-webkit-scrollbar-track { background: transparent; }
+
 /* ---------- 卡片 Card（§3.5：标题行 + 内容区；§3.3：14px 圆角、描边、阴影） ---------- */
 .card {
   background: var(--bg-card);
@@ -27,6 +35,23 @@ button { font-family: inherit; }
 .card-title { font-size: var(--fs-title); font-weight: 500; margin: 0; }
 .card-sub { font-size: var(--fs-aux); color: var(--text-mid); }
 .card-hd .spacer { flex: 1; }
+
+/* 卡片增强（shadcn 层叠阴影思路 + Aceternity 顶部渐变高光） */
+.card-accent { position: relative; overflow: hidden; }
+.card-accent::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: var(--grad-brand); opacity: 0.6;
+}
+.card-hover { transition: transform var(--dur-hover) ease, box-shadow var(--dur-hover) ease; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-lift); }
+
+/* 渐变文字（品牌强调：hero 数字、问题标题） */
+.text-grad {
+  background: var(--grad-brand);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
 
 /* ---------- KPI 卡（§3.5：标签·大数值·环比Δ·12点 sparkline） ---------- */
 .kpi { display: flex; flex-direction: column; gap: 6px; }
@@ -134,9 +159,9 @@ input[type="range"].slider:focus-visible { outline: 2px solid var(--accent); out
   padding: 8px 16px; border-radius: var(--radius-ctl);
   border: 1px solid var(--border); background: transparent;
   color: var(--text-hi); font-size: var(--fs-body); cursor: pointer;
-  transition: background var(--dur-view) ease;
+  transition: background var(--dur-hover) ease, transform var(--dur-hover) ease, border-color var(--dur-hover) ease;
 }
-.btn:hover { background: var(--bg-card); }
+.btn:not(:disabled):hover { background: var(--bg-card); transform: translateY(-1px); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-primary {
   border: none; background: var(--grad-brand); color: #080D1A;
@@ -153,5 +178,6 @@ input[type="range"].slider:focus-visible { outline: 2px solid var(--accent); out
 /* ---------- 动效降级（§9） ---------- */
 @media (prefers-reduced-motion: reduce) {
   .status-dot.breathe { animation: none; }
-  .btn, .alert-item { transition: none; }
+  .btn, .alert-item, .card-hover { transition: none; }
+  .brand-logo { animation: none; }
 }

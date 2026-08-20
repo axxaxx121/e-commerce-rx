@@ -1,14 +1,27 @@
 /* ==========================================================================
-   views.css — 视图布局（Step 4：顶栏 + 视图容器；Step 12-17 各视图布局在此扩展）
-   约定：颜色一律 var() 引用
+   views.css — 视图布局（Step 4：顶栏 + 视图容器 + 氛围背景；Step 12-17 各视图布局在此扩展）
+   约定：颜色一律 var() 引用；氛围效果用 opacity/filter/color-mix 实现，不引入新色值
    ========================================================================== */
 
-/* ---------- 顶栏（design.md §2.2：64px；选中态渐变发光下划线） ---------- */
+/* ---------- 氛围背景（Aceternity 式霓虹光斑：品牌色 + 低透明度 + 大模糊，pointer-events 穿透） ---------- */
+body::before, body::after {
+  content: '';
+  position: fixed; z-index: 0; pointer-events: none;
+  width: 42vw; height: 42vw; border-radius: 50%;
+  filter: blur(110px);
+}
+body::before { top: -14vw; right: -12vw; background: var(--brand-cyan); opacity: 0.05; }
+body::after { bottom: -16vw; left: -12vw; background: var(--brand-indigo); opacity: 0.07; }
+#app { position: relative; z-index: 1; }
+
+/* ---------- 顶栏（design.md §2.2：64px 吸顶；玻璃拟态 + 选中态渐变发光） ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 100;
   display: flex; align-items: center; gap: 20px;
   height: 64px; padding: 0 24px;
-  background: var(--bg-card);
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 10px; flex: none; }
@@ -17,7 +30,11 @@
   background: var(--grad-brand); color: #080D1A;
   font-weight: 700; font-size: 18px;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: var(--glow-brand);
+  animation: rx-logo-glow 3.2s ease-in-out infinite;
+}
+@keyframes rx-logo-glow {
+  0%, 100% { box-shadow: var(--glow-brand); }
+  50% { box-shadow: var(--glow-brand), 0 0 24px 4px var(--glow-brand); }
 }
 .brand-name { font-size: 16px; font-weight: 600; line-height: 1.2; }
 .brand-sub { font-size: 10px; color: var(--text-low); letter-spacing: 0.08em; }
@@ -30,9 +47,17 @@
   color: var(--text-mid); font-size: var(--fs-body);
   cursor: pointer; border-radius: var(--radius-ctl);
   white-space: nowrap;
+  transition: color var(--dur-hover) ease, background var(--dur-hover) ease;
 }
 .tab-item:hover { color: var(--text-hi); background: var(--border); }
-.tab-item.active { color: var(--text-hi); font-weight: 500; }
+.tab-item.active {
+  font-weight: 500;
+  /* 渐变文字（Magic UI 式品牌强调）；图标单独着色避免被透明文字吞掉 */
+  background: var(--grad-brand);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.tab-item.active .tab-icon { color: var(--brand-cyan); }
 .tab-item.active::after {
   content: '';
   position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px;
@@ -47,17 +72,24 @@
   padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
   background: var(--bg-page); color: var(--text-hi); font-size: var(--fs-aux);
   font-family: var(--font-stack); cursor: pointer;
+  transition: border-color var(--dur-hover) ease;
 }
+.topbar-select:hover { border-color: var(--accent); }
 .topbar-date {
   padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
   background: var(--bg-page); color: var(--text-hi); font-size: var(--fs-aux);
   font-family: var(--font-stack);
 }
 
-/* ---------- 视图容器与占位 ---------- */
+/* ---------- 视图容器与切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; }
+.view-enter-active, .view-leave-active { transition: opacity var(--dur-view) ease, transform var(--dur-view) ease; }
+.view-enter-from { opacity: 0; transform: translateY(8px); }
+.view-leave-to { opacity: 0; transform: translateY(-8px); }
+
 .view-placeholder {
   max-width: 560px; margin: 80px auto; padding: 48px 24px;
+  background: color-mix(in srgb, var(--bg-card) 60%, transparent);
   border: 1px dashed var(--border); border-radius: var(--radius-card);
   text-align: center;
 }
