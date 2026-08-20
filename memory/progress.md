@@ -25,7 +25,11 @@
   - 产出：css/base.css 八类组件（Card/KPI 卡/状态点与状态标签/预警条/Tag/滑杆/数据表格/Segmented/按钮）；index.html 临时组件样例块（验收后已删除）
   - 实现说明：颜色全部 var() 引用；呼吸灯用 currentColor 阴影（不引入新色值）；Δ 四象限配色（up-good/down-bad/down-good/up-bad）；表格数字列右对齐 tabular-nums；reduced-motion 降级
   - 验证：A 通过（2/2）；B 用户通过（组件视觉/交互逐项核对）
-- 🔄 Step 4：顶栏 + 视图切换 + 全局状态（**暂停点 1**，进行中，待用户验证）
+- ✅ Step 4：顶栏 + 视图切换 + 全局状态（2026-08-20 完成，验证 A/B 均通过，**暂停点 1 已复核**）
+  - 产出：js/store.js（reactive 全局状态 + 时间预设随数据模式变化）；js/app.js（Vue 根组件：顶栏 + 5 Tab + 视图容器 + Rx.views 注册表）；css/views.css（顶栏/占位/氛围背景）
+  - 后续两轮设计打磨：参考 shadcn/Aceternity/MagicUI 加强氛围光斑、玻璃顶栏、渐变文字、微光扫过等（规范已入库 implementation.md §2）
+  - 验证：A 通过（2/2）；B 用户通过（Tab 切换/状态同步/预设切换/自定义区间 + 设计效果）
+- 🔄 Step 5：演示数据生成器（进行中，待用户验证）
 - ⏳ Step 3 – 22：P0 其余（未开始）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 

@@ -138,3 +138,9 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 - **表格**：斑马纹用 --grid 底、hover 用 --border 底；数字列 .num 右对齐 + tabular-nums；可排序表头 .sortable + .sort-mark（accent 色箭头）
 - **动效降级**：呼吸灯 keyframes 用 currentColor 阴影（不产生新色值，状态色随类切换）；prefers-reduced-motion 下关闭呼吸灯与过渡
 - **无障碍**：.sr-only 供屏幕阅读器；焦点态 outline 用 --accent
+
+## 12. 全局状态与装配（Step 4 洞察）
+
+- **store.js = 唯一状态持有者**：reactive 形状 { view, dataMode, timeRange, rawData, promoPeriod, csvReport, sandboxParams }；时间区间一律用 ranges 数组（日常预设 = 两段闭区间，metrics 按多段过滤）；预设注册表随 dataMode 切换（demo 固定三段 / mydata 近7天近30天按数据起止计算）；对外只暴露 `Rx.store` 与 `Rx.storeActions`（集中式动作 API，视图不得直接改 store）
+- **app.js 装配模式**：`Rx.views` 注册表——Step 4 起为占位组件，Step 12-17 由 js/views/*.js 注册真实组件覆盖；根组件 `<transition name="view" mode="out-in" :key="store.view">` 驱动视图切换（CSS 类约定 view-enter/leave）；Tab 图标内联 SVG 一律 stroke/fill=currentColor
+- **挂载时机**：监听 `rx:libs-ready`（loader 在全部本地脚本就绪后派发）再 createApp/mount，保证 CDN 与本地脚本顺序可靠；纯函数层不得依赖 store（check.mjs 只 require demo/metrics/rules/simulator）
