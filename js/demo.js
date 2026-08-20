@@ -1,6 +1,6 @@
 // demo.js — 演示数据生成器（UMD 纯函数，mulberry32 固定种子，同种子多次运行输出完全一致）
 // 构造目标：design.md §5.2 + implementation.md 裁定 #1/#2/#11；数据结构见 architecture.md §4.1
-// 生成管线：订单生成 → 渠道成交缩放(ROI 精确) → 大促/日常缩放(增速精确) → 直通车日成交缩放(日 ROI<1) → 赔本款毛利率锚定(-9.0%)
+// 生成管线：订单生成 → 标定0 全局货币缩放(金额比率无损) → 标定1 渠道成交缩放(ROI 精确) → 标定2 大促/日常缩放(增速精确) → 标定3 赔本款毛利率锚定(-9.0%) → 标定4 直通车日成交缩放(日 ROI<1，不触碰赔本款)
 (function (global, factory) {
   if (typeof module !== 'undefined' && module.exports) { module.exports = factory(); }
   else { global.Rx = global.Rx || {}; global.Rx.demo = factory(); }
@@ -19,14 +19,16 @@
     promoDayWeight: 2.28,       // 大促期单量权重（日常 1.0）
     conv: 0.026,                // 整体支付转化率（支付成功/访客）
     last7ConvDrop: 0.12,        // 末 7 天转化率回落
-    refundPromo: 0.35,          // 大促期退款率（订单数口径）
-    refundDaily: 0.20,          // 日常退款率 → 全局 ≈28%
-    discountPromo: [0.08, 0.16],// 正常款大促折扣率区间
-    discountDaily: [0.02, 0.08],// 正常款日常折扣率区间
+    refundPromo: 0.36,          // 大促期退款率（订单数口径）
+    refundDaily: 0.21,          // 日常退款率 → 全局 ≈29%
+    discountPromo: [0.10, 0.17],// 正常款大促折扣率区间
+    discountDaily: [0.04, 0.10],// 正常款日常折扣率区间
     couponProb: 0.25,           // 券发放概率
     couponRate: [0.03, 0.06],   // 券额/吊牌价
-    normalCostRate: 0.22,       // 正常款成本/售价
+    costRateRange: [0.145, 0.265],// 正常款成本/售价（按 SKU 差异化，制造毛利率分布）
     lossCostRate: 1.02,         // 赔本款成本/售价
+    lossPromoBias: 1.4,         // 赔本款大促加成（高增速但控制占比）
+    normalPromoBiasRange: [0.85, 1.30], // 正常款大促增速系数（制造四象限分布）
     lossDiscount: 0.10,         // 赔本款固定折扣率
     lossMargin: -0.09,          // 赔本款目标毛利率（实付口径锚定）
     stockTurnoverDays: 55,      // 库存周转目标天数
@@ -81,12 +83,12 @@
 
   // ================= SKU 表 =================
   var CATEGORIES = ['连衣裙', 'T恤', '半身裙', '衬衫', '针织衫', '风衣', '牛仔裤', '卫衣', '西装外套', '阔腿裤'];
-  function buildSkus() {
+  function buildSkus(rand) {
     var skus = [];
-    // 2 个赔本爆款（销量 top2、毛利率 -9% 锚定）
-    skus.push({ sku: 'W-0001', name: 'W-0001 爆款碎花连衣裙', category: '连衣裙', price: 199, cost: 0, stock: 0, isLoss: true, weight: 0.035 });
-    skus.push({ sku: 'W-0002', name: 'W-0002 网红针织开衫', category: '针织衫', price: 169, cost: 0, stock: 0, isLoss: true, weight: 0.030 });
-    // 28 个正常款：价格 89~299 升序，权重几何递减
+    // 2 个赔本爆款：低价引流款（89/99 元）、销量 top2、毛利率 -9% 锚定；大促加成 ×lossPromoBias 保持高增速
+    skus.push({ sku: 'W-0001', name: 'W-0001 爆款碎花连衣裙', category: '连衣裙', price: 89, cost: 0, stock: 0, isLoss: true, weight: 0.0365, promoBias: 1.4 });
+    skus.push({ sku: 'W-0002', name: 'W-0002 网红针织开衫', category: '针织衫', price: 99, cost: 0, stock: 0, isLoss: true, weight: 0.035, promoBias: 1.4 });
+    // 28 个正常款：价格 89~299 升序，权重近似均匀（赔本款占比 ≤8%，保证大促利润率）；成本率与增速系数按 SKU 差异化（四象限分布）
     for (var i = 0; i < 28; i++) {
       var price = Math.round((89 + (i / 27) * 210) / 5) * 5;
       skus.push({
@@ -95,13 +97,17 @@
         category: CATEGORIES[i % CATEGORIES.length],
         price: price,
         cost: 0, stock: 0, isLoss: false,
-        weight: 0.028 * Math.pow(0.93, i)
+        weight: 0.033 * Math.pow(0.995, i),
+        promoBias: CONFIG.normalPromoBiasRange[0] + rand() * (CONFIG.normalPromoBiasRange[1] - CONFIG.normalPromoBiasRange[0])
       });
     }
     normalize(skus.map(function (s) { return s.weight; })).forEach(function (w, i) { skus[i].weight = w; });
-    // 成本
+    // 成本（赔本款 1.02×售价；正常款按 SKU 成本率区间）
     skus.forEach(function (s) {
-      s.cost = round2(s.price * (s.isLoss ? CONFIG.lossCostRate : CONFIG.normalCostRate));
+      var costRate = s.isLoss
+        ? CONFIG.lossCostRate
+        : CONFIG.costRateRange[0] + rand() * (CONFIG.costRateRange[1] - CONFIG.costRateRange[0]);
+      s.cost = round2(s.price * costRate);
     });
     return skus;
   }
@@ -109,7 +115,7 @@
   // ================= 主生成 =================
   function generate() {
     var rand = mulberry32(CONFIG.seed);
-    var skus = buildSkus();
+    var skus = buildSkus(rand);
     var days = [];
     for (var d = CONFIG.start; d <= CONFIG.end; d = shift(d, 1)) days.push(d);
 
@@ -125,9 +131,9 @@
     var totalW = sum(dayWeights);
     var paidPerDay = dayWeights.map(function (w) { return CONFIG.totalPaidOrders * w / totalW; });
 
-    // 大促/日常 SKU 权重（大促向低价爆款偏移）
+    // 大促/日常 SKU 权重（大促 = 基础权重 × SKU 增速系数；赔本款 ×1.4 保持高增速且不失控）
     var weightsDaily = skus.map(function (s) { return s.weight; });
-    var weightsPromo = skus.map(function (s) { return Math.pow(s.weight, 0.8) * Math.pow(150 / s.price, 0.25); });
+    var weightsPromo = skus.map(function (s) { return s.weight * s.promoBias; });
     normalize(weightsPromo);
 
     // ---- 订单生成 ----
@@ -181,7 +187,29 @@
       });
     });
 
-    // ---- 标定 1：渠道成交缩放（ROI 精确） ----
+    // ---- 渠道成交目标（标定 0/1 共用；自然按占比反推） ----
+    var totalGmvmTarget = 0;
+    CONFIG.channels.forEach(function (c) {
+      c.gmvmTarget = (c.roi === null) ? 0 : round2(c.spendPerDay * 60 * c.roi);
+      totalGmvmTarget += c.gmvmTarget;
+    });
+    totalGmvmTarget = totalGmvmTarget / (1 - CONFIG.channels[0].gmvmShare);
+    CONFIG.channels[0].gmvmTarget = round2(totalGmvmTarget * CONFIG.channels[0].gmvmShare);
+
+    // ---- 标定 0：全局货币缩放（所有金额字段同比例，保比率无损；后续缩放系数≈1 不再压缩金额结构） ----
+    var measuredTotal0 = 0;
+    orders.forEach(function (o) { if (o.status !== '未支付') measuredTotal0 += o.paid; });
+    var g0 = totalGmvmTarget / measuredTotal0;
+    orders.forEach(function (o) {
+      o.paid = round2(o.paid * g0);
+      o.refund = round2(o.refund * g0);
+      o.discount = round2(o.discount * g0);
+      o.coupon = round2(o.coupon * g0);
+      o.listPrice = round2(o.listPrice * g0);
+    });
+    skus.forEach(function (s) { s.cost = round2(s.cost * g0); });
+
+    // ---- 标定 1：渠道成交残差缩放（ROI 精确） ----
     var gmvmByChannel = function (chKey) {
       var s = 0;
       orders.forEach(function (o) {
@@ -189,14 +217,6 @@
       });
       return s;
     };
-    var totalGmvmTarget = 0;
-    CONFIG.channels.forEach(function (c) {
-      c.gmvmTarget = (c.roi === null) ? 0 : round2(c.spendPerDay * 60 * c.roi);
-      totalGmvmTarget += c.gmvmTarget;
-    });
-    totalGmvmTarget = totalGmvmTarget / (1 - CONFIG.channels[0].gmvmShare); // 自然按占比反推
-    CONFIG.channels[0].gmvmTarget = round2(totalGmvmTarget * CONFIG.channels[0].gmvmShare);
-
     var chFactors = {};
     CONFIG.channels.forEach(function (c) {
       var measured = gmvmByChannel(c.key) || 1;

@@ -217,6 +217,63 @@ test('Step5 整体转化率 2.6%±0.3（支付成功/访客）', () => {
   assert.ok(c >= 0.023 && c <= 0.029, '转化率 = ' + (c * 100).toFixed(2) + '%');
 });
 
+// ---------------- Step 6：指标计算层断言（design.md §6.1/§6.2 + 裁定 #11） ----------------
+
+const metrics = require('./js/metrics.js');
+const M_ALL = metrics.compute(D, { ranges: [['2026-05-20', '2026-07-20']] });
+const M_PROMO = metrics.compute(D, { ranges: [['2026-06-01', '2026-06-20']] });
+
+test('Step6 健康分 68±2 且档位=亚健康', () => {
+  const s = M_ALL.health.score;
+  assert.ok(s >= 66 && s <= 70, '健康分 = ' + s);
+  assert.strictEqual(M_ALL.health.band, '亚健康', '档位 = ' + M_ALL.health.band);
+});
+
+test('Step6 真实利润恒等式：利润 = GMV − 折扣 − 券 − 退款 − 花费 − 成本（独立求和，误差 <0.1%）', () => {
+  let gmvm = 0, disc = 0, coup = 0, refund = 0, cost = 0;
+  const costMap = {};
+  D.products.forEach((p) => { costMap[p.sku] = p.cost; });
+  D.orders.forEach((o) => {
+    if (o.status === '未支付') return;
+    gmvm += o.paid; disc += o.discount; coup += o.coupon; refund += o.refund; cost += costMap[o.sku] * o.qty;
+  });
+  let spend = 0;
+  D.traffic.forEach((t) => { spend += t.spend; });
+  const expect = gmvm - disc - coup - refund - spend - cost;
+  const got = M_ALL.waterfall.profit;
+  assert.ok(Math.abs(got - expect) / Math.abs(expect) < 0.001, '利润 = ' + got + ' vs 期望 ' + expect.toFixed(2));
+});
+
+test('Step6 大促期虚假繁荣指数 0.12±0.03', () => {
+  const idx = M_PROMO.prosperity.index;
+  assert.ok(idx >= 0.09 && idx <= 0.15, '指数 = ' + idx.toFixed(3));
+  assert.strictEqual(M_PROMO.prosperity.comment, '利润偏薄', '评语 = ' + M_PROMO.prosperity.comment);
+});
+
+test('Step6 整体转化率 2.6%±0.3', () => {
+  const c = M_ALL.kpi.conversion;
+  assert.ok(c >= 0.023 && c <= 0.029, '转化率 = ' + (c * 100).toFixed(2) + '%');
+});
+
+test('Step6 漏斗层间转化率与裁定 #2 一致（±2 个百分点）', () => {
+  const want = [null, 0.10, 0.15, 0.45, 0.55, 0.70];
+  M_ALL.funnel.forEach((s, i) => {
+    if (want[i] === null) return;
+    assert.ok(Math.abs(s.conv - want[i]) <= 0.02, s.label + ' 层间 = ' + (s.conv * 100).toFixed(1) + '%（目标 ' + (want[i] * 100) + '%）');
+  });
+});
+
+test('Step6 库存周转 55±10 天', () => {
+  const t = M_ALL.turnover;
+  assert.ok(t >= 45 && t <= 65, '周转 = ' + t.toFixed(1) + ' 天');
+});
+
+test('Step6 健康分各子项得分均在 0~100', () => {
+  M_ALL.health.parts.forEach((p) => {
+    assert.ok(p.score >= 0 && p.score <= 100, p.name + ' 得分 = ' + p.score);
+  });
+});
+
 // ---------------- 运行 ----------------
 let failed = 0;
 for (const t of tests) {
