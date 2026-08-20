@@ -26,7 +26,7 @@ window.addEventListener('rx:libs-ready', function () {
   var charts = [
     { name: '发散横条', option: {
       tooltip: Rx.charts.tooltip(),
-      grid: { left: 8, right: 52, top: 26, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 52, top: 34, bottom: 8, containLabel: true },
       xAxis: Object.assign(A(false), { type: 'value', name: 'ROI' }),
       yAxis: Object.assign(A(true), { type: 'category', data: ['自然搜索', '直通车', '引力魔方', '淘宝客', '直播', '社交媒体'] }),
       series: [Object.assign(Rx.charts.barStyle(true), {
@@ -43,7 +43,7 @@ window.addEventListener('rx:libs-ready', function () {
           silent: true, symbol: 'none',
           lineStyle: { color: V('--text-low'), width: 1 },
           label: {
-            position: 'insideEndBottom', formatter: 'ROI=1',
+            position: 'end', distance: 12, formatter: 'ROI=1',
             color: V('--text-hi'), fontSize: 11,
             backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1,
             borderRadius: 4, padding: [2, 6]
@@ -91,7 +91,7 @@ window.addEventListener('rx:libs-ready', function () {
           silent: true, symbol: 'none',
           lineStyle: { color: V('--text-low'), width: 1 },
           label: {
-            position: 'start', formatter: '基准 2.5%',
+            position: 'insideStartTop', distance: 8, formatter: '基准 2.5%',
             color: V('--text-hi'), fontSize: 11,
             backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1,
             borderRadius: 4, padding: [2, 6]
