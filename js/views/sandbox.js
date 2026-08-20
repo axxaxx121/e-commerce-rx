@@ -154,7 +154,7 @@
     data: function () {
       var chans = (Rx.store.rawData && Rx.store.rawData.channels || [])
         .filter(function (c) { return c.spendPerDay > 0; })
-        .map(function (c) { return { key: c.key, slot: c.slot, historyDaily: c.spendPerDay, max: Math.round(c.spendPerDay * 3); }; });
+        .map(function (c) { return { key: c.key, slot: c.slot, historyDaily: c.spendPerDay, max: Math.round(c.spendPerDay * 3) }; });
       var budget = {};
       chans.forEach(function (c) { budget[c.key] = c.historyDaily; });
       return {
