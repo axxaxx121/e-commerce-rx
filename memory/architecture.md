@@ -129,3 +129,12 @@ vendor/：Vue 3.5.13 / ECharts 5.6.0 / PapaParse 5.4.1 锁版 min.js（一次性
 - **颜色唯一来源**：全站色值只存在于 tokens.css；组件与图表一律 `var()` 引用；index.html 错误卡片为纯内联紧急 UI，颜色仍限白名单；check.mjs 双保险——白名单扫描（表外色 FAIL）+ tokens 覆盖（白名单全部色值必须出现，防漏槽）
 - **主题切换**：`<body data-theme="dark|light">` 属性切换即可整体换肤（报告页挂 light）；深色面色值经验证器校验，浅色面沿用同一套已通过验证的槽位
 - **状态色强制配对**：状态色一律经 .status-dot / .status-tag 组件使用（自带图标或文字）；呼吸灯动效用 currentColor 阴影（不引入新色值），并尊重 prefers-reduced-motion
+
+## 11. 组件库约定（Step 3 洞察）
+
+- **类名体系**：.card / .kpi / .status-dot / .status-tag / .alert-item / .tag / .tbl / .segmented / .btn(+.btn-primary) / .slider，全部由 base.css 提供；视图层只组合，不另写组件底色
+- **状态色唯一出口**：状态色只经 .status-dot（圆点，可加 .breathe 呼吸灯）与 .status-tag（icon+文字）使用；预警条 = .alert-item 内嵌 status-dot
+- **Δ 四象限**：.kpi-delta 配 up-good / down-bad / down-good / up-bad / flat 五种修饰，颜色 = 方向 × 涨跌好坏（good→状态绿，bad→状态红）
+- **表格**：斑马纹用 --grid 底、hover 用 --border 底；数字列 .num 右对齐 + tabular-nums；可排序表头 .sortable + .sort-mark（accent 色箭头）
+- **动效降级**：呼吸灯 keyframes 用 currentColor 阴影（不产生新色值，状态色随类切换）；prefers-reduced-motion 下关闭呼吸灯与过渡
+- **无障碍**：.sr-only 供屏幕阅读器；焦点态 outline 用 --accent

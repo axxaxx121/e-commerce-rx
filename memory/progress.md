@@ -20,7 +20,11 @@
   - 产出：css/tokens.css（:root 跨主题常量 + dark/light 两套主题变量集，全部色值取自 design.md §3.1）；check.mjs 追加「tokens 覆盖」断言
   - 实现说明：颜色唯一来源约定（组件只 var() 引用，裸色值禁用）；主题经 `body[data-theme]` 属性切换；状态色走 .status-dot / .status-tag 组件并强制配对 icon+文字
   - 验证：A 通过（2/2）；B 用户通过（深色变量值正确、light 切换生效、与 §3.1 抽查一致）
-- 🔄 Step 3：组件库样式（进行中，待用户验证）
+- ✅ Step 3：组件库样式（2026-08-20 完成，验证 A/B 均通过）
+  - 产出：css/base.css 八类组件（Card/KPI 卡/状态点与状态标签/预警条/Tag/滑杆/数据表格/Segmented/按钮）；index.html 临时组件样例块（验收后已删除）
+  - 实现说明：颜色全部 var() 引用；呼吸灯用 currentColor 阴影（不引入新色值）；Δ 四象限配色（up-good/down-bad/down-good/up-bad）；表格数字列右对齐 tabular-nums；reduced-motion 降级
+  - 验证：A 通过（2/2）；B 用户通过（组件视觉/交互逐项核对）
+- 🔄 Step 4：顶栏 + 视图切换 + 全局状态（**暂停点 1**，进行中，待用户验证）
 - ⏳ Step 3 – 22：P0 其余（未开始）
 - ⏳ Step P1-1 – P1-4：P1 增强（未开始）
 
