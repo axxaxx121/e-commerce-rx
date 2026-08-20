@@ -111,6 +111,9 @@ body::after {
   font-family: var(--font-stack);
 }
 
+/* ---------- 图表容器 ---------- */
+.rx-chart { width: 100%; }
+
 /* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
 .view-area { padding: 24px; position: relative; }
 .view-area::before {
