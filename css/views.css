@@ -406,7 +406,51 @@ body::after {
 .vp-question { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
 .vp-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
 
+/* ---------- 微交互（Design Spells 灵感：3D 倾斜 / 入场 stagger / 悬停反馈 / 背景光束） ---------- */
+/* KPI 卡 3D 倾斜：--rx/--ry 由鼠标位置写入（cockpit onKpiMove） */
+.kpi-card {
+  transform: perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform var(--dur-hover) ease, box-shadow var(--dur-hover) ease;
+}
+.kpi-card:hover { box-shadow: var(--shadow-card-lift); }
+/* 视图入场：卡片逐张上浮 */
+.view-enter-active .card { animation: rx-card-in var(--dur-view) ease both; }
+.view-enter-active .card:nth-child(2) { animation-delay: 40ms; }
+.view-enter-active .card:nth-child(3) { animation-delay: 80ms; }
+.view-enter-active .card:nth-child(4) { animation-delay: 120ms; }
+.view-enter-active .card:nth-child(5) { animation-delay: 160ms; }
+.view-enter-active .card:nth-child(6) { animation-delay: 200ms; }
+@keyframes rx-card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+/* 悬停与按压反馈 */
+.alert-item { transition: border-color var(--dur-hover) ease, transform var(--dur-hover) ease; }
+.alert-item:hover { transform: translateX(3px); }
+.segmented .seg-item { transition: background var(--dur-hover) ease, color var(--dur-hover) ease; }
+.tab-item:active { transform: scale(0.96); }
+.doctor-fab { transition: transform var(--dur-hover) ease; }
+.doctor-fab:hover { transform: scale(1.08) rotate(-6deg); }
+.brand-logo { transition: transform var(--dur-hover) ease; }
+.brand-logo:hover { transform: scale(1.07) rotate(-8deg); }
+/* 背景光束：第三层氛围（斜向靛蓝光束） */
+#app::before {
+  content: '';
+  position: fixed; inset: -40% -20%;
+  background: linear-gradient(115deg, transparent 42%, color-mix(in srgb, var(--brand-indigo) 7%, transparent) 50%, transparent 58%);
+  pointer-events: none;
+}
+/* hero 数字弹出 */
+.hero-score { animation: rx-pop var(--dur-kpi) ease both; }
+@keyframes rx-pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
 /* ---------- 动效降级 ---------- */
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after { animation: none; }
+  .rx-ripple { display: none; }
+  .view-enter-active .card { animation: none; }
+  .hero-score { animation: none; }
 }

@@ -16,10 +16,7 @@ function test(name, fn) { tests.push({ name, fn }); }
 const require = createRequire(import.meta.url);
 const demo = require('./js/demo.js');
 
-// import.js 为浏览器 IIFE：以 window 垫片在 Node 下加载，供解析/校验/组装逻辑断言
-global.window = {};
-require('./js/import.js');
-const importer = global.window.Rx.importer;
+// 注：CSV 导入功能已取消（implementation.md 裁定 #13），导入管线断言随模块一并移除
 
 // ---------------- 色板白名单（design.md §3.1/§3.3/§3.4 全部色值，改动色板须同步此清单并重跑验证器） ----------------
 const HEX_WHITELIST = [
@@ -508,56 +505,6 @@ test('Step16 全站 JS 语法检查通过（node --check）', () => {
     if (r.status !== 0) fails.push(file + '\n' + (r.stderr || ''));
   }
   assert.deepStrictEqual(fails, []);
-});
-
-// ---------------- Step 19：导入管线断言（parseCsv/表头匹配/行校验/组装，Node 下跑同一套代码） ----------------
-
-function loadCsv(name) {
-  return readFileSync(join(ROOT, '测试数据', name), 'utf8').replace(/^﻿/, '');
-}
-
-test('Step19 parseCsv 解析订单文件行数正确（表头 + D.orders 行数）', () => {
-  const rows = importer.parseCsv(loadCsv('订单数据.csv'));
-  assert.strictEqual(rows.length, D.orders.length + 1, '行数 = ' + rows.length + '，期望 ' + (D.orders.length + 1));
-});
-
-test('Step19 表头别名匹配全部必填列', () => {
-  ['订单数据.csv', '流量数据.csv', '商品数据.csv'].forEach((name) => {
-    const rows = importer.parseCsv(loadCsv(name));
-    const key = name.indexOf('订单') === 0 ? 'orders' : (name.indexOf('流量') === 0 ? 'traffic' : 'products');
-    const m = importer.matchHeaders(rows[0], key);
-    assert.deepStrictEqual(m.missing, [], name + ' 缺列 ' + JSON.stringify(m.missing));
-  });
-});
-
-test('Step19 标准三文件校验零跳过、组装订单数与 span 正确', () => {
-  const o = importer.validateRows(importer.parseCsv(loadCsv('订单数据.csv')).slice(1), 'orders', importer.matchHeaders(importer.parseCsv(loadCsv('订单数据.csv'))[0], 'orders').map);
-  const t = importer.validateRows(importer.parseCsv(loadCsv('流量数据.csv')).slice(1), 'traffic', importer.matchHeaders(importer.parseCsv(loadCsv('流量数据.csv'))[0], 'traffic').map);
-  const p = importer.validateRows(importer.parseCsv(loadCsv('商品数据.csv')).slice(1), 'products', importer.matchHeaders(importer.parseCsv(loadCsv('商品数据.csv'))[0], 'products').map);
-  assert.strictEqual(o.ok.length, D.orders.length);
-  assert.strictEqual(o.skipped.length, 0);
-  const raw = importer.buildRawData(o.ok, t.ok, p.ok, null);
-  assert.strictEqual(raw.orders.length, D.orders.length);
-  assert.strictEqual(raw.span.start, '2026-05-20');
-  assert.strictEqual(raw.span.end, '2026-07-20');
-  assert.strictEqual(raw.channels.length, 6, '渠道数 = ' + raw.channels.length);
-});
-
-test('Step19 含错误文件跳过 3 行行级错误 + 2 行引用级错误', () => {
-  const rows = importer.parseCsv(loadCsv('订单数据-含错误.csv'));
-  const m = importer.matchHeaders(rows[0], 'orders');
-  const vr = importer.validateRows(rows.slice(1), 'orders', m.map);
-  assert.strictEqual(vr.skipped.length, 3, '行级跳过 = ' + JSON.stringify(vr.skipped));
-  const reasons = vr.skipped.map((s) => s.reason).join('|');
-  assert.ok(reasons.includes('日期不可解析'), reasons);
-  assert.ok(reasons.includes('数量非法'), reasons);
-  assert.ok(reasons.includes('订单状态非法'), reasons);
-  // 未知 SKU / 渠道为引用级跳过（buildRawData 阶段，用真实流量/商品表组装）
-  const t = importer.validateRows(importer.parseCsv(loadCsv('流量数据.csv')).slice(1), 'traffic', importer.matchHeaders(importer.parseCsv(loadCsv('流量数据.csv'))[0], 'traffic').map);
-  const p = importer.validateRows(importer.parseCsv(loadCsv('商品数据.csv')).slice(1), 'products', importer.matchHeaders(importer.parseCsv(loadCsv('商品数据.csv'))[0], 'products').map);
-  const raw = importer.buildRawData(vr.ok, t.ok, p.ok, null);
-  assert.strictEqual(raw.orders.length, 95, '引用跳过后订单 = ' + raw.orders.length);
-  assert.strictEqual(raw.refSkipped.length, 2, '引用缺失 = ' + JSON.stringify(raw.refSkipped));
 });
 
 // ---------------- 运行 ----------------

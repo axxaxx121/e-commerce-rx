@@ -169,6 +169,16 @@ input[type="range"].slider:focus-visible { outline: 2px solid var(--accent); out
 }
 .btn-primary:hover { filter: brightness(1.08); }
 
+/* 点击涟漪（Design Spells 灵感：按钮/卡片点击扩散光波） */
+.rx-ripple {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: color-mix(in srgb, var(--brand-cyan) 28%, transparent);
+  transform: scale(0);
+  animation: rx-ripple 500ms ease-out forwards;
+}
+@keyframes rx-ripple { to { transform: scale(3); opacity: 0; } }
+.btn, .btn-primary, .seg-item, .tab-item, .alert-item { position: relative; overflow: hidden; }
+
 /* 主按钮微光扫过（Magic UI ShimmerButton；禁用态不扫） */
 .btn-primary { position: relative; overflow: hidden; }
 .btn-primary:not(:disabled)::after {

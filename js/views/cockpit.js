@@ -102,7 +102,7 @@
             <p class="hero-comment">{{ health.comment }}</p>
           </section>
           <section class="kpi-wrap">
-            <div v-for="k in kpiList" :key="k.key" class="kpi-card card" @mousemove="onKpiMove">
+            <div v-for="k in kpiList" :key="k.key" class="kpi-card card" @mousemove="onKpiMove" @mouseleave="onKpiLeave">
               <span class="kpi-label">{{ k.label }}</span>
               <span class="kpi-value">{{ k.value }}</span>
               <span class="kpi-delta" :class="k.cls">{{ k.deltaText }}</span>
@@ -222,11 +222,19 @@
         }
         requestAnimationFrame(step);
       },
-      // MagicCard 渐变追踪悬停：鼠标位置写入 CSS 变量，径向光斑跟随
+      // MagicCard 渐变追踪悬停 + 3D 倾斜：鼠标位置写入 CSS 变量（光斑跟随 / 透视倾角）
       onKpiMove: function (e) {
         var rect = e.currentTarget.getBoundingClientRect();
         e.currentTarget.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
         e.currentTarget.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+        var px = (e.clientX - rect.left) / rect.width - 0.5;
+        var py = (e.clientY - rect.top) / rect.height - 0.5;
+        e.currentTarget.style.setProperty('--rx', (py * -4).toFixed(2) + 'deg');
+        e.currentTarget.style.setProperty('--ry', (px * 5).toFixed(2) + 'deg');
+      },
+      onKpiLeave: function (e) {
+        e.currentTarget.style.setProperty('--rx', '0deg');
+        e.currentTarget.style.setProperty('--ry', '0deg');
       },
       // 预警点击下钻：跳转对应视图（复盘中心带二级 Tab）
       onAlert: function (a) {
