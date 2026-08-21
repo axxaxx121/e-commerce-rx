@@ -1399,14 +1399,18 @@ window.addEventListener('rx:libs-ready', function () {
   }
 
   // 原生 file.text() 读取（无 FileReader；乱码字符 U+FFFD 判定 GBK）
+  // 文件属性访问全部防护：即使对象异常也走异步错误路径，阶段状态可见
   function readText(file) {
-    stage('读取文件 ' + file.name);
+    var label;
+    try { label = file.name + '（' + file.size + ' 字节）'; }
+    catch (e) { label = '[文件对象异常: ' + String((e && e.message) || e) + ']'; }
+    stage('读取文件 ' + label);
     return file.text().then(function (text) {
       var gbk = text.indexOf('�') >= 0;
-      stage('读取完成 ' + file.name + (gbk ? '（疑似 GBK 乱码）' : ''));
+      stage('读取完成 ' + label + (gbk ? '（疑似 GBK 乱码）' : ''));
       return { gbk: gbk, text: gbk ? null : text };
     }, function (e) {
-      stage('读取失败 ' + file.name);
+      stage('读取失败 ' + label + '：' + String((e && e.message) || e));
       return { gbk: false, text: null, error: '文件读取失败：' + ((e && e.message) || e) };
     });
   }
@@ -1730,9 +1734,12 @@ window.addEventListener('rx:libs-ready', function () {
         try {
           p = importFiles(this.picked);
         } catch (e) {
-          // 同步段异常（如 File 代理访问）直接显示，不再静默卡死
+          // 同步段异常：面板显示错误原文 + 堆栈首行；控制台输出完整堆栈
           clearTimeout(this.watchdog);
-          this.report = { fatal: '导入异常（同步段）：' + (e && e.message ? e.message : e) };
+          var detail = String((e && e.message) || e);
+          var where = (e && e.stack) ? String(e.stack).split('\n').slice(0, 2).join(' | ') : '';
+          console.error('[import] 同步异常', e);
+          this.report = { fatal: '导入异常（同步段）：' + detail + (where ? ' @ ' + where : '') };
           this.busy = false;
           return;
         }
