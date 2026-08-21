@@ -81,17 +81,20 @@
   }
 
   function readText(file) {
+    console.log('[import] readText 开始:', file.name, file.size);
     return new Promise(function (resolve) {
       var fr = new FileReader();
       fr.onload = function () {
         try {
           var text = new TextDecoder('utf-8', { fatal: true }).decode(fr.result);
+          console.log('[import] readText 完成:', file.name, '字符数', text.length);
           resolve({ gbk: false, text: text });
         } catch (e) {
+          console.log('[import] readText GBK 判定:', file.name, e.message);
           resolve({ gbk: true, text: null });
         }
       };
-      fr.onerror = function () { resolve({ gbk: false, text: null, error: '文件读取失败' }); };
+      fr.onerror = function () { console.log('[import] readText onerror:', file.name); resolve({ gbk: false, text: null, error: '文件读取失败' }); };
       fr.readAsArrayBuffer(file);
     });
   }
@@ -238,13 +241,17 @@
       return readText(file).then(function (r) {
         if (r.error) return { fatal: file.name + ' 读取失败' };
         if (r.gbk) return { fatal: file.name + ' 疑似 GBK 编码（乱码）。请用 Excel 打开后「另存为 CSV UTF-8」再导入' };
+        console.log('[import] Papa 解析:', file.name);
         var parsed = Papa.parse(r.text.replace(/^﻿/, ''), { header: false, skipEmptyLines: true });
+        console.log('[import] Papa 完成:', file.name, '行数', parsed.data.length);
         if (!parsed.data.length || !parsed.data[0].length) return { fatal: file.name + ' 内容为空' };
         var headers = parsed.data[0].map(function (h) { return String(h); });
         var matched = matchHeaders(headers, key);
         if (matched.missing.length) return { fatal: file.name + ' 缺少必填列：' + matched.missing.join('、') };
         var rows = parsed.data.slice(1).map(function (cells) { return cells; });
-        return validateRows(rows, key, matched.map);
+        var vr = validateRows(rows, key, matched.map);
+        console.log('[import] 校验完成:', file.name, 'ok', vr.ok.length, '跳过', vr.skipped.length);
+        return vr;
       });
     }
 
@@ -253,17 +260,22 @@
       parseOne('traffic', need.traffic),
       parseOne('products', need.products)
     ]).then(function (results) {
+      console.log('[import] 三文件解析完毕');
       var fatal = results.find(function (r) { return r.fatal; });
       var report = {
         orders: results[0], traffic: results[1], products: results[2],
         fatal: fatal ? fatal.fatal : null
       };
-      if (fatal) return report;
+      if (fatal) { console.log('[import] 致命错误:', fatal.fatal); return report; }
 
+      console.log('[import] buildRawData 开始');
       var raw = buildRawData(results[0].ok, results[1].ok, results[2].ok, Rx.store.promoPeriod);
+      console.log('[import] buildRawData 完成，订单', raw.orders.length, '流量', raw.traffic.length);
       if (!raw.span) return { fatal: '日期字段全部无法解析，未生成数据' };
       report.refSkipped = raw.refSkipped;
+      console.log('[import] setImportedData 开始');
       Rx.storeActions.setImportedData(raw, report);
+      console.log('[import] setImportedData 完成');
       return report;
     });
   }
