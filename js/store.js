@@ -67,7 +67,9 @@
   function copy(r) { return r.slice(); }
 
   // ---- 全局状态 ----
+  // 数据集（20k 行级）一律 markRaw：只读大数据集不进 Vue 响应式，避免 22 万+ 代理陷阱拖死重算
   var demoData = (typeof Rx !== 'undefined' && Rx.demo) ? Rx.demo.generate() : null;
+  if (demoData && typeof Vue !== 'undefined' && Vue.markRaw) demoData = Vue.markRaw(demoData);
   var store = reactive({
     view: 'cockpit',                 // 当前视图（report 为独立报告页）
     lastView: 'cockpit',             // 进入报告页前的视图（返回用）
@@ -98,11 +100,13 @@
       store.timeRange = { preset: 'all', ranges: resolveRange(mode, 'all', store.rawData, null) };
     },
     setImportedData: function (raw, report) {
-      store.importedData = raw;
-      store.rawData = raw;
-      store.csvReport = report;
+      var r = (typeof Vue !== 'undefined' && Vue.markRaw) ? Vue.markRaw(raw) : raw;
+      var rep = (typeof Vue !== 'undefined' && Vue.markRaw) ? Vue.markRaw(report) : report;
+      store.importedData = r;
+      store.rawData = r;
+      store.csvReport = rep;
       store.dataMode = 'mydata';
-      store.timeRange = { preset: 'all', ranges: resolveRange('mydata', 'all', raw, null) };
+      store.timeRange = { preset: 'all', ranges: resolveRange('mydata', 'all', r, null) };
     },
     setPromoPeriod: function (p) { store.promoPeriod = p; },
     toggleImport: function (v) { store.importOpen = (typeof v === 'boolean') ? v : !store.importOpen; },

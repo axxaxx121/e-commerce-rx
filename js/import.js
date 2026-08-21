@@ -113,13 +113,13 @@
 
   // 原生 file.text() 读取（无 FileReader；乱码字符 U+FFFD 判定 GBK）
   function readText(file) {
-    console.log('[import] 读取文件:', file.name, file.size);
+    stage('读取文件 ' + file.name);
     return file.text().then(function (text) {
       var gbk = text.indexOf('�') >= 0;
-      console.log('[import] 读取完成:', file.name, '字符', text.length, gbk ? '(疑似 GBK 乱码)' : '');
+      stage('读取完成 ' + file.name + (gbk ? '（疑似 GBK 乱码）' : ''));
       return { gbk: gbk, text: gbk ? null : text };
     }, function (e) {
-      console.log('[import] 读取失败:', file.name, e && e.message);
+      stage('读取失败 ' + file.name);
       return { gbk: false, text: null, error: '文件读取失败：' + ((e && e.message) || e) };
     });
   }
@@ -250,6 +250,13 @@
     };
   }
 
+  // 阶段进度钩子（面板 UI 显示；控制台同步输出）
+  var stageHook = null;
+  function stage(msg) {
+    console.log('[import]', msg);
+    if (stageHook) stageHook(msg);
+  }
+
   // ---- 主导入流程：解析三文件 → 校验 → 组装 → 写入 store ----
   function importFiles(files) {
     var need = { orders: null, traffic: null, products: null };
@@ -266,16 +273,17 @@
       return readText(file).then(function (r) {
         if (r.error) return { fatal: file.name + ' 读取失败' };
         if (r.gbk) return { fatal: file.name + ' 疑似 GBK 编码（乱码）。请用 Excel 打开后「另存为 CSV UTF-8」再导入' };
-        console.log('[import] CSV 解析:', file.name);
+        stage('解析 CSV ' + file.name);
         var data = parseCsv(r.text.replace(/^﻿/, ''));
-        console.log('[import] CSV 解析完成:', file.name, '行数', data.length);
+        stage('解析完成 ' + file.name + '（' + data.length + ' 行）');
         if (!data.length || !data[0].length) return { fatal: file.name + ' 内容为空' };
         var headers = data[0].map(function (h) { return String(h); });
         var matched = matchHeaders(headers, key);
         if (matched.missing.length) return { fatal: file.name + ' 缺少必填列：' + matched.missing.join('、') };
         var rows = data.slice(1).map(function (cells) { return cells; });
+        stage('校验 ' + file.name);
         var vr = validateRows(rows, key, matched.map);
-        console.log('[import] 校验完成:', file.name, 'ok', vr.ok.length, '跳过', vr.skipped.length);
+        stage('校验完成 ' + file.name + '（成功 ' + vr.ok.length + ' / 跳过 ' + vr.skipped.length + '）');
         return vr;
       });
     }
@@ -285,22 +293,22 @@
       parseOne('traffic', need.traffic),
       parseOne('products', need.products)
     ]).then(function (results) {
-      console.log('[import] 三文件解析完毕');
+      stage('三文件解析完毕');
       var fatal = results.find(function (r) { return r.fatal; });
       var report = {
         orders: results[0], traffic: results[1], products: results[2],
         fatal: fatal ? fatal.fatal : null
       };
-      if (fatal) { console.log('[import] 致命错误:', fatal.fatal); return report; }
+      if (fatal) { stage('致命错误：' + fatal.fatal); return report; }
 
-      console.log('[import] buildRawData 开始');
+      stage('组装数据');
       var raw = buildRawData(results[0].ok, results[1].ok, results[2].ok, Rx.store.promoPeriod);
-      console.log('[import] buildRawData 完成，订单', raw.orders.length, '流量', raw.traffic.length);
+      stage('组装完成（订单 ' + raw.orders.length + ' / 流量 ' + raw.traffic.length + '）');
       if (!raw.span) return { fatal: '日期字段全部无法解析，未生成数据' };
       report.refSkipped = raw.refSkipped;
-      console.log('[import] setImportedData 开始');
+      stage('写入数据并重算');
       Rx.storeActions.setImportedData(raw, report);
-      console.log('[import] setImportedData 完成');
+      stage('导入完成');
       return report;
     });
   }
@@ -369,6 +377,7 @@
             </div>
             <div class="import-row">
               <button class="btn-primary" :disabled="busy" @click="doImport">{{ busy ? '导入中…' : '开始导入' }}</button>
+              <span class="import-file" v-if="busy">状态：{{ status }}</span>
             </div>
             <div class="import-report" v-if="report">
               <template v-if="report.fatal">
@@ -388,7 +397,11 @@
         </div>
       </div>`,
     data: function () {
-      return { store: Rx.store, storeActions: Rx.storeActions, picked: {}, report: null, busy: false, promoStart: '', promoEnd: '' };
+      return { store: Rx.store, storeActions: Rx.storeActions, picked: {}, report: null, busy: false, promoStart: '', promoEnd: '', status: '' };
+    },
+    created: function () {
+      var self = this;
+      Rx.importer.setStageHook(function (msg) { self.status = msg; });
     },
     computed: {
       reportRows: function () {
@@ -415,6 +428,7 @@
       doImport: function () {
         var self = this;
         this.busy = true;
+        this.status = '准备…';
         // 看门狗：30 秒未完成强制解除 busy，防永久卡死
         clearTimeout(this.watchdog);
         this.watchdog = setTimeout(function () {
@@ -439,6 +453,7 @@
   Rx.importer = {
     importFiles: importFiles, downloadTemplates: downloadTemplates, exportDemo: exportDemo,
     parseCsv: parseCsv, matchHeaders: matchHeaders, validateRows: validateRows, buildRawData: buildRawData,
+    setStageHook: function (fn) { stageHook = fn; },
     TEMPLATES: TEMPLATES
   };
 })();
