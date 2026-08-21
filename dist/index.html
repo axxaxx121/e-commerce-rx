@@ -1,0 +1,4102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>经营处方 Rx · 电商经营诊断</title>
+<style>/* ==========================================================================
+   tokens.css — 设计 tokens（design.md §3.1 / §3.2 / §3.3 / §3.4 / §9）
+   约定：
+   1. 全站颜色只允许出现在本文件；组件与图表一律引用变量，禁止裸色值
+   2. check.mjs 白名单扫描兜底：任何文件出现本文件之外的色值即 FAIL
+   3. 改动任何系列色 / 状态色 / 色阶，须重跑 dataviz 验证器并同步 design.md §3.1 与 check.mjs 白名单
+   ========================================================================== */
+
+:root {
+  /* ---- 品牌 ---- */
+  --brand-cyan: #22D3EE;
+  --brand-indigo: #6366F1;
+  --brand-teal: #0E7490; /* 报告页主色 */
+  --grad-brand: linear-gradient(135deg, #22D3EE, #6366F1);
+
+  /* ---- 系列色·深色 8 槽（固定顺序，颜色跟随实体禁止循环取色） ---- */
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+
+  /* ---- 系列色·浅色 8 槽（报告页） ---- */
+  --series-light-1: #2a78d6;
+  --series-light-2: #eb6834;
+  --series-light-3: #1baf7a;
+  --series-light-4: #eda100;
+  --series-light-5: #e87ba4;
+  --series-light-6: #008300;
+  --series-light-7: #4a3aa7;
+  --series-light-8: #e34948;
+
+  /* ---- 序数青阶（漏斗专用，浅端=高流量层） ---- */
+  --ordinal-1: #155E75;
+  --ordinal-2: #0E7490;
+  --ordinal-3: #0891B2;
+  --ordinal-4: #06B6D4;
+  --ordinal-5: #22D3EE;
+  --ordinal-6: #67E8F9;
+
+  /* ---- 发散色对（毛利率 / ROI 极性，蓝↔红 + 中性灰中点） ---- */
+  --diverge-blue: #3987e5;
+  --diverge-red: #e66767;
+  --diverge-mid: #383835;
+  --diverge-mid-light: #f0efec;
+
+  /* ---- 状态色（固定不变，永远配 icon+文字） ---- */
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+
+  /* ---- 效果 ---- */
+  --glow-brand: rgba(34,211,238,0.35);
+  --shadow-card-lift: 0 12px 32px rgba(0,0,0,0.40);
+
+  /* ---- 字体与数字（§3.2：全站无衬线，无展示字体） ---- */
+  --font-stack: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --fs-hero: 40px;
+  --fs-kpi: 28px;
+  --fs-title: 14px;
+  --fs-body: 13px;
+  --fs-aux: 12px;
+  --fs-table: 12.5px;
+
+  /* ---- 形状与间距（§3.3，4px 基网格） ---- */
+  --radius-card: 14px;
+  --radius-ctl: 8px;
+  --space-1: 4px;
+  --gap: 16px;
+  --pad-card: 20px;
+
+  /* ---- 动效时长（§9） ---- */
+  --dur-view: 200ms;
+  --dur-stagger: 30ms;
+  --dur-kpi: 600ms;
+  --dur-breathe: 1.6s;
+  --dur-type: 30ms;
+  --dur-hover: 150ms;
+}
+
+/* 深色主题（驾驶舱，默认） */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #080D1A;
+  --bg-card: #0F172A;
+  --border: rgba(148,163,184,0.12);
+  --text-hi: rgba(255,255,255,0.95);
+  --text-mid: rgba(255,255,255,0.65);
+  --text-low: #898781;
+  --grid: rgba(148,163,184,0.08);
+  --tooltip-bg: #1E293B;
+  --tooltip-border: rgba(255,255,255,0.12);
+  --accent: #22D3EE;
+  --shadow-card: rgba(0,0,0,0.40);
+}
+
+/* 浅色主题（报告页，纸质病历风） */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-page: #F7F5F0;
+  --bg-card: #FFFFFF;
+  --border: rgba(31,41,55,0.10);
+  --text-hi: #1F2937;
+  --text-mid: #52514E;
+  --text-low: #898781;
+  --grid: #E1E0D9;
+  --tooltip-bg: #FFFFFF;
+  --tooltip-border: rgba(31,41,55,0.10);
+  --accent: #0E7490;
+  --shadow-card: rgba(31,41,55,0.10);
+}
+</style>
+<style>/* ==========================================================================
+   base.css — 组件库样式（design.md §3.5 组件 / §3.3 形状间距阴影 / §9 动效）
+   约定：全部颜色引用 tokens 变量；状态色必须与图标/文字成对出现（.status-dot / .status-tag）
+   ========================================================================== */
+
+/* ---------- 基础 ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-hi);
+  font-family: var(--font-stack);
+  font-size: var(--fs-body);
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; }
+
+/* 全局细节：选中色 / 焦点环 / 细滚动条 */
+::selection { background: var(--brand-cyan); color: #080D1A; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-low); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- 卡片 Card（§3.5：标题行 + 内容区；§3.3：14px 圆角、描边、阴影） ---------- */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--pad-card);
+  box-shadow: var(--shadow-card);
+}
+.card-hd { display: flex; align-items: center; gap: var(--gap); margin-bottom: 12px; }
+.card-title { font-size: var(--fs-title); font-weight: 500; margin: 0; }
+.card-sub { font-size: var(--fs-aux); color: var(--text-mid); }
+.card-hd .spacer { flex: 1; }
+
+/* 卡片增强（shadcn 层叠阴影思路 + Aceternity 顶部渐变高光） */
+.card-accent { position: relative; overflow: hidden; }
+.card-accent::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: var(--grad-brand); opacity: 0.6;
+}
+.card-hover { transition: transform var(--dur-hover) ease, box-shadow var(--dur-hover) ease; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-lift); }
+
+/* 渐变文字（品牌强调：hero 数字、问题标题） */
+.text-grad {
+  background: var(--grad-brand);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+
+/* ---------- KPI 卡（§3.5：标签·大数值·环比Δ·12点 sparkline） ---------- */
+.kpi { display: flex; flex-direction: column; gap: 6px; }
+.kpi-label { font-size: var(--fs-aux); color: var(--text-mid); }
+.kpi-value { font-size: var(--fs-kpi); font-weight: 600; line-height: 1.1; }
+/* Δ 颜色 = 方向 × 涨跌好坏（四象限全配齐） */
+.kpi-delta { font-size: var(--fs-aux); display: inline-flex; align-items: center; gap: 4px; }
+.kpi-delta.up-good { color: var(--status-good); }
+.kpi-delta.down-bad { color: var(--status-critical); }
+.kpi-delta.down-good { color: var(--status-good); }
+.kpi-delta.up-bad { color: var(--status-critical); }
+.kpi-delta.flat { color: var(--text-low); }
+.kpi-spark { height: 32px; margin-top: 4px; }
+
+/* ---------- 状态点 / 状态标签（状态色唯一出口，永远 icon+文字） ---------- */
+.status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.status-dot.st-good { background: var(--status-good); color: var(--status-good); }
+.status-dot.st-warning { background: var(--status-warning); color: var(--status-warning); }
+.status-dot.st-serious { background: var(--status-serious); color: var(--status-serious); }
+.status-dot.st-critical { background: var(--status-critical); color: var(--status-critical); }
+.status-dot.breathe { animation: rx-breathe var(--dur-breathe) ease-in-out infinite; }
+@keyframes rx-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+  50% { box-shadow: 0 0 8px 2px currentColor; opacity: 0.55; }
+}
+.status-tag { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-aux); }
+.status-tag.st-good { color: var(--status-good); }
+.status-tag.st-warning { color: var(--status-warning); }
+.status-tag.st-serious { color: var(--status-serious); }
+.status-tag.st-critical { color: var(--status-critical); }
+
+/* ---------- 预警条（§3.5：状态点呼吸灯 + 标题 + 现状 vs 阈值 + 日期，整条可点击） ---------- */
+.alert-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: var(--radius-ctl);
+  border: 1px solid var(--border); background: var(--bg-card);
+  cursor: pointer; transition: border-color var(--dur-view) ease;
+}
+.alert-item:hover { border-color: var(--accent); }
+.alert-item .status-dot { margin-top: 5px; }
+.alert-body { flex: 1; min-width: 0; }
+.alert-title { font-size: var(--fs-body); font-weight: 500; }
+.alert-meta { font-size: var(--fs-aux); color: var(--text-mid); margin-top: 2px; }
+.alert-date { font-size: var(--fs-aux); color: var(--text-low); flex: none; }
+
+/* ---------- Tag（§3.5：圆角 pill、描边浅色底） ---------- */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 10px; border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: var(--fs-aux); color: var(--text-mid);
+}
+
+/* ---------- 滑杆（§3.5：渐变轨道 + 发光滑块） ---------- */
+input[type="range"].slider {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 16px; background: transparent; cursor: pointer;
+}
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px; background: var(--grid);
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--grad-brand); box-shadow: var(--glow-brand);
+  margin-top: -6px; border: none;
+}
+input[type="range"].slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--grid); }
+input[type="range"].slider::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--grad-brand); box-shadow: var(--glow-brand); border: none;
+}
+input[type="range"].slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 数据表格（§3.5：斑马纹、可排序表头、右对齐数字 tabular-nums） ---------- */
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-table); }
+.tbl th {
+  text-align: left; font-weight: 500; font-size: var(--fs-aux);
+  color: var(--text-low); padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.tbl th.sortable { cursor: pointer; user-select: none; }
+.tbl th.sortable:hover { color: var(--text-hi); }
+.tbl th .sort-mark { color: var(--accent); }
+.tbl td { padding: 8px 12px; border-bottom: 1px solid var(--grid); color: var(--text-mid); }
+.tbl tbody tr:nth-child(even) { background: var(--grid); }
+.tbl tbody tr:hover { background: var(--border); }
+.tbl .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-hi); }
+
+/* ---------- Segmented（§3.5：分段选择器，选中项渐变底） ---------- */
+.segmented {
+  display: inline-flex; gap: 2px; padding: 2px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+}
+.segmented .seg-item {
+  padding: 4px 14px; border-radius: 6px; border: none; background: transparent;
+  font-size: var(--fs-aux); color: var(--text-mid); cursor: pointer;
+}
+.segmented .seg-item.active { background: var(--grad-brand); color: #080D1A; font-weight: 600; }
+
+/* ---------- 按钮（§3.5：主按钮品牌渐变 + 光晕） ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: var(--radius-ctl);
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-hi); font-size: var(--fs-body); cursor: pointer;
+  transition: background var(--dur-hover) ease, transform var(--dur-hover) ease, border-color var(--dur-hover) ease;
+}
+.btn:not(:disabled):hover { background: var(--bg-card); transform: translateY(-1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary {
+  border: none; background: var(--grad-brand); color: #080D1A;
+  font-weight: 600; box-shadow: var(--glow-brand);
+}
+.btn-primary:hover { filter: brightness(1.08); }
+
+/* 点击涟漪（Design Spells 灵感：按钮/卡片点击扩散光波） */
+.rx-ripple {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: color-mix(in srgb, var(--brand-cyan) 28%, transparent);
+  transform: scale(0);
+  animation: rx-ripple 500ms ease-out forwards;
+}
+@keyframes rx-ripple { to { transform: scale(3); opacity: 0; } }
+.btn, .btn-primary, .seg-item, .tab-item, .alert-item { position: relative; overflow: hidden; }
+
+/* 主按钮微光扫过（Magic UI ShimmerButton；禁用态不扫） */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary:not(:disabled)::after {
+  content: '';
+  position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(105deg, transparent, color-mix(in srgb, #FFFFFF 30%, transparent), transparent);
+  transform: skewX(-20deg);
+  animation: rx-shimmer 3s ease-in-out infinite;
+}
+@keyframes rx-shimmer {
+  0%, 55% { left: -60%; }
+  100% { left: 130%; }
+}
+
+/* ---------- 无障碍 ---------- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- 动效降级（§9） ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .status-dot.breathe { animation: none; }
+  .btn, .alert-item, .card-hover { transition: none; }
+  .brand-logo { animation: none; }
+  .btn-primary:not(:disabled)::after { animation: none; }
+}
+</style>
+<style>/* ==========================================================================
+   views.css — 视图布局（Step 4：顶栏 + 视图容器 + 氛围背景；Step 12-17 各视图布局在此扩展）
+   约定：颜色一律 var() 引用；氛围效果用 opacity/filter/color-mix 实现，不引入新色值
+   ========================================================================== */
+
+/* ---------- 氛围背景（Aceternity 式霓虹光斑：品牌色 + 透明度 + 大模糊 + 缓慢漂移） ---------- */
+body::before, body::after {
+  content: '';
+  position: fixed; z-index: 0; pointer-events: none;
+  width: 46vw; height: 46vw; border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
+}
+body::before {
+  top: -16vw; right: -14vw;
+  background: var(--brand-cyan); opacity: 0.14;
+  animation: rx-aurora-1 26s ease-in-out infinite alternate;
+}
+body::after {
+  bottom: -18vw; left: -14vw;
+  background: var(--brand-indigo); opacity: 0.18;
+  animation: rx-aurora-2 32s ease-in-out infinite alternate;
+}
+@keyframes rx-aurora-1 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-7vw, 9vw) scale(1.18); }
+}
+@keyframes rx-aurora-2 {
+  from { transform: translate(0, 0) scale(1.1); }
+  to { transform: translate(7vw, -7vw) scale(0.92); }
+}
+#app { position: relative; z-index: 1; }
+
+/* ---------- 顶栏（design.md §2.2：64px 吸顶；玻璃拟态 + 底部渐变发光线） ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 20px;
+  height: 64px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid transparent;
+}
+.topbar::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--grad-brand); opacity: 0.5;
+  pointer-events: none;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.brand-logo {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--grad-brand); color: #080D1A;
+  font-weight: 700; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  animation: rx-logo-glow 2.8s ease-in-out infinite;
+}
+@keyframes rx-logo-glow {
+  0%, 100% { box-shadow: var(--glow-brand); }
+  50% { box-shadow: var(--glow-brand), 0 0 28px 6px var(--glow-brand); }
+}
+.brand-name { font-size: 16px; font-weight: 600; line-height: 1.2; }
+.brand-sub { font-size: 10px; color: var(--text-low); letter-spacing: 0.08em; }
+
+.tabs { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.tab-item {
+  position: relative; z-index: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border: none; background: transparent;
+  color: var(--text-mid); font-size: var(--fs-body);
+  cursor: pointer; border-radius: var(--radius-ctl);
+  white-space: nowrap;
+  transition: color var(--dur-hover) ease, background var(--dur-hover) ease;
+}
+.tab-item:hover { color: var(--text-hi); background: var(--border); }
+.tab-item.active {
+  font-weight: 500;
+  /* 渐变文字（Magic UI 式品牌强调）；图标单独着色避免被透明文字吞掉 */
+  background: var(--grad-brand);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.tab-item.active::before {
+  /* 选中项后置光晕：渐变 pill + 模糊，垫在文字下方 */
+  content: '';
+  position: absolute; inset: 4px 6px; border-radius: 6px;
+  background: var(--grad-brand); opacity: 0.14;
+  filter: blur(5px); z-index: -1;
+}
+.tab-item.active .tab-icon { color: var(--brand-cyan); }
+.tab-item.active::after {
+  content: '';
+  position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px;
+  border-radius: 1px;
+  background: var(--grad-brand);
+  box-shadow: var(--glow-brand);
+}
+.tab-icon { width: 16px; height: 16px; flex: none; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.topbar-select {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  background: var(--bg-page); color: var(--text-hi); font-size: var(--fs-aux);
+  font-family: var(--font-stack); cursor: pointer;
+  transition: border-color var(--dur-hover) ease;
+}
+.topbar-select:hover { border-color: var(--accent); }
+.topbar-date {
+  padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  background: var(--bg-page); color: var(--text-hi); font-size: var(--fs-aux);
+  font-family: var(--font-stack);
+}
+
+/* ---------- 图表容器 ---------- */
+.rx-chart { width: 100%; }
+
+/* ---------- 驾驶舱（design.md §4.1） ---------- */
+.cockpit-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); }
+.hero-card { grid-column: span 3; display: flex; flex-direction: column; }
+.hero-ring { position: relative; height: 190px; }
+.hero-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  pointer-events: none;
+}
+.hero-score { font-size: var(--fs-hero); font-weight: 600; line-height: 1; }
+.hero-comment { font-size: var(--fs-aux); color: var(--text-mid); text-align: center; margin: 8px 0 0; }
+.kpi-wrap { grid-column: span 9; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+/* MagicCard 渐变追踪悬停（implementation.md §2 预留手法）：鼠标位置 CSS 变量 + 径向光斑 */
+.kpi-card { position: relative; overflow: hidden; cursor: default; }
+.kpi-card::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-hover) ease;
+  background: radial-gradient(140px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand-cyan) 14%, transparent), transparent 70%);
+}
+.kpi-card:hover::before { opacity: 1; }
+.trend-card { grid-column: span 7; }
+.alerts-card { grid-column: span 5; }
+.alert-list { display: flex; flex-direction: column; gap: 8px; }
+.alert-empty { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
+.roi-card { grid-column: span 12; }
+
+/* ---------- 复盘中心（design.md §4.2） ---------- */
+.review { display: flex; flex-direction: column; gap: var(--gap); }
+.review-hint { display: flex; }
+.report-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+.strip-item {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-card);
+  padding: 14px var(--pad-card);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.strip-label { font-size: var(--fs-aux); color: var(--text-mid); }
+.strip-pair { display: flex; flex-direction: column; gap: 6px; }
+.strip-value { font-size: var(--fs-kpi); font-weight: 600; margin-left: 8px; }
+.strip-badge { font-size: var(--fs-aux); }
+.strip-badge.up-good { color: var(--status-good); }
+.strip-badge.down-bad { color: var(--status-critical); }
+.strip-badge.up-bad { color: var(--status-critical); }
+.strip-badge.down-good { color: var(--status-good); }
+.strip-badge.flat { color: var(--text-low); }
+.review-head { display: flex; }
+.attr-grid, .product-grid { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); }
+.waterfall-grid { display: grid; grid-template-columns: 8fr 4fr; gap: var(--gap); }
+.legend-dots { display: inline-flex; gap: 12px; font-size: var(--fs-aux); color: var(--text-mid); }
+.ld-item { display: inline-flex; align-items: center; gap: 4px; }
+.ld-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.meter { display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
+.meter-track { height: 10px; border-radius: 5px; background: var(--grid); overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 5px; transition: width var(--dur-kpi) ease; }
+.meter-row { display: flex; align-items: center; gap: 10px; }
+.meter-value { font-size: var(--fs-kpi); font-weight: 600; }
+.meter-note, .waterfall-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
+
+/* ---------- 转化漏斗（design.md §4.3） ---------- */
+.funnel-view { display: flex; flex-direction: column; gap: var(--gap); }
+.funnel-grid { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); }
+.diag-card { display: flex; flex-direction: column; }
+.diag { display: flex; flex-direction: column; gap: 10px; }
+.diag-title { font-size: 16px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.diag-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
+.diag-list { margin: 0; padding-left: 20px; font-size: var(--fs-body); color: var(--text-hi); display: flex; flex-direction: column; gap: 6px; }
+.diag-list .tag { margin-left: 6px; }
+.diag-card .btn-primary { align-self: flex-start; }
+.trend-card { grid-column: span 12; }
+
+/* ---------- 处方笺（design.md §4.4） ---------- */
+.rx-view { display: flex; flex-direction: column; gap: var(--gap); }
+.rx-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap); align-items: start; }
+.rx-card { position: relative; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; gap: 8px; transition: border-color var(--dur-hover) ease, box-shadow var(--dur-hover) ease; }
+.rx-card:hover { border-color: var(--accent); }
+/* 最高优先级：渐变描边 + 品牌光晕（implementation.md §2 重点卡片描边） */
+.rx-card.rx-top { border-color: color-mix(in srgb, var(--brand-cyan) 45%, transparent); box-shadow: var(--shadow-card), 0 0 20px -6px var(--glow-brand); }
+.rx-mark {
+  position: absolute; top: -18px; right: 8px;
+  font-size: 96px; font-weight: 700; line-height: 1;
+  color: var(--text-mid); opacity: 0.07;
+  pointer-events: none;
+}
+.rx-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rx-no, .rx-date { font-size: var(--fs-aux); color: var(--text-low); }
+.rx-check { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-aux); color: var(--text-mid); cursor: pointer; }
+.rx-disease { font-size: 16px; font-weight: 600; }
+.rx-diag { font-size: var(--fs-aux); color: var(--text-mid); }
+.rx-pres { font-size: var(--fs-body); color: var(--brand-cyan); font-weight: 500; }
+.rx-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-body); color: var(--text-mid); }
+.rx-foot { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
+.rx-benefit { font-size: var(--fs-body); font-weight: 600; color: var(--status-good); }
+.rx-risk { font-size: var(--fs-aux); color: var(--text-mid); }
+/* 底部操作栏：玻璃拟态悬浮 */
+.rx-bar {
+  position: sticky; bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px var(--pad-card);
+  background: color-mix(in srgb, var(--bg-card) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.rx-count { font-size: var(--fs-body); color: var(--text-mid); }
+
+/* ---------- 沙盘模拟器（design.md §4.5） ---------- */
+.sandbox-view { display: flex; flex-direction: column; gap: var(--gap); }
+.sandbox-grid { display: grid; grid-template-columns: 5fr 7fr; gap: var(--gap); align-items: start; }
+.sandbox-panel { display: flex; flex-direction: column; gap: var(--gap); }
+.sandbox-output { display: flex; flex-direction: column; gap: var(--gap); }
+.param-group { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+.param-title { font-size: var(--fs-body); font-weight: 500; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.param-row { display: flex; align-items: center; gap: 10px; }
+.param-label { font-size: var(--fs-aux); color: var(--text-mid); flex: none; min-width: 88px; display: inline-flex; align-items: center; gap: 6px; }
+.slot-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.param-row .slider { flex: 1; }
+.param-value { font-size: var(--fs-aux); color: var(--text-hi); min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.param-sum { font-size: var(--fs-aux); color: var(--text-low); }
+.param-note { font-size: var(--fs-aux); }
+.big-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.big-card { display: flex; flex-direction: column; gap: 6px; }
+.verdict-bar { display: flex; align-items: center; gap: 12px; }
+.verdict-delta { font-size: var(--fs-body); color: var(--text-hi); }
+
+/* ---------- 报告页（design.md §4.6，浅色纸质病历风；由 body[data-theme=light] 提供浅色 tokens） ---------- */
+.report-area { max-width: 900px; margin: 0 auto; }
+.report-page {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 40px 48px;
+  color: var(--text-hi);
+}
+.report-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 12px;
+}
+.report-title { font-size: 22px; font-weight: 700; }
+.report-sub { font-size: 11px; letter-spacing: 0.1em; color: var(--text-low); margin-top: 2px; }
+.report-meta { font-size: 12px; color: var(--text-mid); text-align: right; line-height: 1.7; }
+.report-section { margin: 22px 0; }
+.report-section h3 {
+  font-size: 15px; font-weight: 600;
+  color: var(--accent);
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+  margin: 0 0 12px;
+}
+.report-health { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.report-score { display: flex; align-items: baseline; gap: 8px; }
+.report-score-num { font-size: var(--fs-hero); font-weight: 700; }
+.report-band { font-size: 14px; color: var(--text-mid); }
+.report-comment { font-size: 13px; color: var(--text-mid); margin: 0; }
+.report-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.report-kpi { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-mid); }
+.report-kpi b { font-size: 18px; color: var(--text-hi); font-weight: 600; }
+.report-alert { display: flex; gap: 8px; align-items: baseline; font-size: 13px; margin: 6px 0; }
+.report-alert-mark { flex: none; }
+.report-none { font-size: 13px; color: var(--text-mid); margin: 0; }
+.report-chart { margin: 14px 0; }
+.report-fig { font-size: 12px; color: var(--text-mid); margin-bottom: 6px; }
+.report-rx-card {
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; margin: 8px 0;
+}
+.report-rx-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; flex-wrap: wrap; }
+.report-rx-benefit { color: var(--status-good); font-size: 13px; }
+.report-rx-steps { font-size: 12px; color: var(--text-mid); margin-top: 6px; line-height: 1.6; }
+.report-sim { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 10px; }
+.report-footer {
+  margin-top: 32px; padding-top: 12px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 11px; color: var(--text-low);
+}
+
+/* ---------- AI 诊断官「小Rx」（design.md §6.5：右下角悬浮 + 展开面板） ---------- */
+.doctor { position: fixed; right: 24px; bottom: 24px; z-index: 200; }
+.doctor-fab {
+  width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--grad-brand);
+  box-shadow: var(--glow-brand);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform var(--dur-hover) ease;
+}
+.doctor-fab:hover { transform: scale(1.06); }
+.doctor-ico { width: 34px; height: 34px; display: block; }
+.doctor-panel {
+  position: absolute; right: 0; bottom: 68px;
+  width: 320px; height: 420px;
+  display: flex; flex-direction: column;
+  background: color-mix(in srgb, var(--bg-card) 94%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.doctor-hd { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.doctor-avatar { display: flex; }
+.doctor-name { font-weight: 600; font-size: var(--fs-body); }
+.doctor-title { font-size: var(--fs-aux); color: var(--text-low); }
+.doctor-bubbles { flex: 1; overflow-y: auto; padding: 14px 16px; }
+.doctor-bubble {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px 12px 12px 4px;
+  padding: 10px 12px;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--text-hi);
+  min-height: 64px;
+}
+.doctor-caret { color: var(--brand-cyan); }
+.doctor-ft { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+.doctor-gear {
+  margin-left: auto;
+  border: none; background: transparent; cursor: pointer;
+  font-size: 14px; color: var(--text-low);
+  padding: 4px;
+}
+.doctor-gear:hover { color: var(--text-hi); }
+.doctor-settings { display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.doctor-key {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-ctl);
+  background: var(--bg-page); color: var(--text-hi);
+  font-size: var(--fs-aux); font-family: var(--font-stack);
+}
+.doctor-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+}
+.doctor-avatar .doctor-ico { width: 18px; height: 18px; }
+
+/* ---------- 导入面板（Step 19） ---------- */
+.modal-mask {
+  position: fixed; inset: 0; z-index: 300;
+  background: color-mix(in srgb, var(--bg-page) 60%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  width: 640px; max-height: 82vh; overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--pad-card);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.modal-hd { display: flex; align-items: center; justify-content: space-between; }
+.modal-body { display: flex; flex-direction: column; gap: 10px; }
+.import-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.import-label { font-size: var(--fs-aux); color: var(--text-mid); min-width: 72px; flex: none; }
+.import-file { font-size: var(--fs-aux); color: var(--text-low); }
+.import-report { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-ctl); }
+.import-stats { font-size: var(--fs-aux); color: var(--text-mid); }
+
+/* ---------- 视图容器：点阵纹理 + 切换转场（design.md §9：200ms 淡入 + 8px 上移） ---------- */
+.view-area { padding: 24px; position: relative; }
+.view-area::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle, var(--text-low) 1px, transparent 1px);
+  background-size: 26px 26px;
+  opacity: 0.1;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 20%, black 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse at 50% 20%, black 20%, transparent 78%);
+}
+.view-enter-active, .view-leave-active { transition: opacity var(--dur-view) ease, transform var(--dur-view) ease; }
+.view-enter-from { opacity: 0; transform: translateY(8px); }
+.view-leave-to { opacity: 0; transform: translateY(-8px); }
+
+.view-placeholder {
+  position: relative;
+  max-width: 560px; margin: 80px auto; padding: 48px 24px;
+  background: color-mix(in srgb, var(--bg-card) 60%, transparent);
+  border: 1px dashed var(--border); border-radius: var(--radius-card);
+  text-align: center;
+}
+.vp-question { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+.vp-note { font-size: var(--fs-aux); color: var(--text-mid); margin: 0; }
+
+/* ---------- 微交互（Design Spells 灵感：3D 倾斜 / 入场 stagger / 悬停反馈 / 背景光束） ---------- */
+/* KPI 卡 3D 倾斜：--rx/--ry 由鼠标位置写入（cockpit onKpiMove） */
+.kpi-card {
+  transform: perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform var(--dur-hover) ease, box-shadow var(--dur-hover) ease;
+}
+.kpi-card:hover { box-shadow: var(--shadow-card-lift); }
+/* 视图入场：卡片逐张上浮 */
+.view-enter-active .card { animation: rx-card-in var(--dur-view) ease both; }
+.view-enter-active .card:nth-child(2) { animation-delay: 40ms; }
+.view-enter-active .card:nth-child(3) { animation-delay: 80ms; }
+.view-enter-active .card:nth-child(4) { animation-delay: 120ms; }
+.view-enter-active .card:nth-child(5) { animation-delay: 160ms; }
+.view-enter-active .card:nth-child(6) { animation-delay: 200ms; }
+@keyframes rx-card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+/* 悬停与按压反馈 */
+.alert-item { transition: border-color var(--dur-hover) ease, transform var(--dur-hover) ease; }
+.alert-item:hover { transform: translateX(3px); }
+.segmented .seg-item { transition: background var(--dur-hover) ease, color var(--dur-hover) ease; }
+.tab-item:active { transform: scale(0.96); }
+.doctor-fab { transition: transform var(--dur-hover) ease; }
+.doctor-fab:hover { transform: scale(1.08) rotate(-6deg); }
+.brand-logo { transition: transform var(--dur-hover) ease; }
+.brand-logo:hover { transform: scale(1.07) rotate(-8deg); }
+/* 背景光束：第三层氛围（斜向靛蓝光束） */
+#app::before {
+  content: '';
+  position: fixed; inset: -40% -20%;
+  background: linear-gradient(115deg, transparent 42%, color-mix(in srgb, var(--brand-indigo) 7%, transparent) 50%, transparent 58%);
+  pointer-events: none;
+}
+/* hero 数字弹出 */
+.hero-score { animation: rx-pop var(--dur-kpi) ease both; }
+@keyframes rx-pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ---------- 动效降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none; }
+  .rx-ripple { display: none; }
+  .view-enter-active .card { animation: none; }
+  .hero-score { animation: none; }
+}
+</style>
+<style>/* ==========================================================================
+   print.css — 报告页打印规范（design.md §4.6：A4、隐藏导航、卡片不跨页截断）
+   报告页为浅色主题（body[data-theme=light]），打印样式基于浅色 tokens
+   ========================================================================== */
+
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  /* 隐藏应用 chrome：顶栏/氛围光斑/点阵纹理/页面底色统一为纸面 */
+  .topbar { display: none !important; }
+  body::before, body::after { display: none !important; }
+  .view-area::before { display: none !important; }
+  .rx-bar { display: none !important; }
+  .doctor { display: none !important; }
+  #cdn-error { display: none !important; }
+
+  .view-area { padding: 0; }
+  body { background: var(--bg-page); }
+
+  /* 报告纸：去阴影去描边，A4 内排版 */
+  .report-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .report-section, .report-chart, .report-rx-card { break-inside: avoid; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body data-theme="dark">
+<noscript>本产品需要启用 JavaScript。</noscript>
+
+<!-- Vue 根挂载点：顶栏 + 视图内容由 js/app.js 渲染 -->
+<div id="app"></div>
+
+
+<!-- CDN 加载失败错误卡片（双源均失败时显示，颜色仅取 design.md §3.1 白名单） -->
+<div id="cdn-error" style="display:none;position:fixed;inset:0;background:#080D1A;z-index:9999;">
+  <div style="max-width:480px;margin:18vh auto;padding:32px;border:1px solid rgba(148,163,184,0.12);border-radius:14px;text-align:center;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;">
+    <div style="font-size:40px;line-height:1;">⚠️</div>
+    <h1 style="font-size:20px;font-weight:600;color:rgba(255,255,255,0.95);margin:16px 0 8px;">依赖库加载失败</h1>
+    <p style="font-size:14px;color:rgba(255,255,255,0.65);margin:0 0 16px;line-height:1.6;">
+      无法加载：<span id="cdn-error-libs" style="color:#d03b3b;"></span><br>
+      主备 CDN 均不可达。请检查网络连接，或使用离线版单文件（dist/经营处方Rx-离线版.html）。
+    </p>
+    <button onclick="location.reload()" style="padding:8px 24px;border:none;border-radius:8px;background:#22D3EE;color:#080D1A;font-size:14px;font-weight:600;cursor:pointer;">重试</button>
+  </div>
+</div>
+
+<script>
+// BUILD:LOADER-BEGIN
+(function () {
+  'use strict';
+  // CDN 依赖（版本锁定，主源失败回退备用源；见 stack.md §3.1）
+  var LIBS = [
+    { name: 'Vue',        urls: ['https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js',
+                                 'https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js'] },
+    { name: 'ECharts',    urls: ['https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js',
+                                 'https://cdn.bootcdn.net/ajax/libs/echarts/5.6.0/echarts.min.js'] },
+    { name: 'PapaParse',  urls: ['https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js',
+                                 'https://unpkg.com/papaparse@5.4.1/papaparse.min.js'] }
+  ];
+  function start() {
+    var failed = [];
+    var i = 0;
+    function nextLib() {
+      if (i >= LIBS.length) {
+        if (failed.length) { showError(failed); return; }
+        window.dispatchEvent(new Event('rx:libs-ready'));
+        return;
+      }
+      var lib = LIBS[i++];
+      var j = 0;
+      function tryUrl() {
+        if (j >= lib.urls.length) { failed.push(lib.name); nextLib(); return; }
+        loadScript(lib.urls[j++]).then(function (ok) { ok ? nextLib() : tryUrl(); });
+      }
+      tryUrl();
+    }
+    nextLib();
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); }
+  else { start(); }
+})();
+// BUILD:LOADER-END
+</script>
+<script>
+window.addEventListener('rx:libs-ready', function () {
+
+/* ===== js/demo.js ===== */
+// demo.js — 演示数据生成器（UMD 纯函数，mulberry32 固定种子，同种子多次运行输出完全一致）
+// 构造目标：design.md §5.2 + implementation.md 裁定 #1/#2/#11；数据结构见 architecture.md §4.1
+// 生成管线：订单生成 → 标定0 全局货币缩放(金额比率无损) → 标定1 渠道成交缩放(ROI 精确) → 标定2 大促/日常缩放(增速精确) → 标定3 赔本款毛利率锚定(-9.0%) → 标定4 直通车日成交缩放(日 ROI<1，不触碰赔本款)
+(function (global, factory) {
+  if (typeof module !== 'undefined' && module.exports) { module.exports = factory(); }
+  else { global.Rx = global.Rx || {}; global.Rx.demo = factory(); }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ================= 构造参数（集中配置；Step 6 校准健康分时可微调） =================
+  var CONFIG = {
+    seed: 20260520,
+    start: '2026-05-20',
+    end: '2026-07-20',
+    promoStart: '2026-06-01',
+    promoEnd: '2026-06-20',
+    last7Start: '2026-07-14',   // 末 7 天转化率回落起点
+    totalPaidOrders: 14500,     // 支付成功订单目标（已支付+已退款）
+    promoDayWeight: 2.28,       // 大促期单量权重（日常 1.0）
+    conv: 0.026,                // 整体支付转化率（支付成功/访客）
+    last7ConvDrop: 0.12,        // 末 7 天转化率回落
+    refundPromo: 0.36,          // 大促期退款率（订单数口径）
+    refundDaily: 0.21,          // 日常退款率 → 全局 ≈29%
+    discountPromo: [0.10, 0.17],// 正常款大促折扣率区间
+    discountDaily: [0.04, 0.10],// 正常款日常折扣率区间
+    couponProb: 0.25,           // 券发放概率
+    couponRate: [0.03, 0.06],   // 券额/吊牌价
+    costRateRange: [0.135, 0.255],// 正常款成本/售价（按 SKU 差异化，制造毛利率分布）
+    lossCostRate: 1.02,         // 赔本款成本/售价
+    lossPromoBias: 1.4,         // 赔本款大促加成（高增速但控制占比）
+    normalPromoBiasRange: [0.85, 1.30], // 正常款大促增速系数（制造四象限分布）
+    lossDiscount: 0.10,         // 赔本款固定折扣率
+    lossMargin: -0.09,          // 赔本款目标毛利率（实付口径锚定）
+    stockTurnoverDays: 55,      // 库存周转目标天数
+    funnel: {
+      expVisit: 0.10, visitDetail: 0.15, detailCart: 0.45,
+      cartOrder: 0.55, cartOrderLast7: 0.484, orderPay: 0.70
+    },
+    // 渠道：slot=系列色槽位（design.md §3.1 固定映射）；gmvmShare=成交额占比目标（裁定 #11）
+    channels: [
+      { key: '自然搜索', slot: 1, spendPerDay: 0,    roi: null, gmvmShare: 0.865,  ctr: 0.55 },
+      { key: '直通车',   slot: 2, spendPerDay: 1500, roi: 0.8,  gmvmShare: 0.0494, ctr: 0.70 },
+      { key: '引力魔方', slot: 3, spendPerDay: 400,  roi: 2.8,  gmvmShare: 0.0461, ctr: 0.60 },
+      { key: '淘宝客',   slot: 4, spendPerDay: 400,  roi: 1.3,  gmvmShare: 0.0164, ctr: 0.50 },
+      { key: '直播',     slot: 5, spendPerDay: 300,  roi: 1.2,  gmvmShare: 0.0148, ctr: 0.75 },
+      { key: '社交媒体', slot: 6, spendPerDay: 200,  roi: 1.3,  gmvmShare: 0.0082, ctr: 0.45 }
+    ]
+  };
+
+  // ================= 工具 =================
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function toDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmt(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function shift(s, n) { var d = toDate(s); d.setDate(d.getDate() + n); return fmt(d); }
+  function between(day, a, b) { return a <= day && day <= b; }
+  function round2(x) { return Math.round(x * 100) / 100; }
+  function roundInt(x) { return Math.round(x); }
+  function sum(arr, key) { var s = 0; for (var i = 0; i < arr.length; i++) s += (key ? arr[i][key] : arr[i]); return s; }
+
+  // 按权重采样（权重和 = 1）
+  function pickWeighted(weights, r) {
+    var acc = 0;
+    for (var i = 0; i < weights.length; i++) {
+      acc += weights[i];
+      if (r < acc) return i;
+    }
+    return weights.length - 1;
+  }
+  function normalize(w) {
+    var s = sum(w);
+    for (var i = 0; i < w.length; i++) w[i] /= s;
+    return w;
+  }
+
+  // ================= SKU 表 =================
+  var CATEGORIES = ['连衣裙', 'T恤', '半身裙', '衬衫', '针织衫', '风衣', '牛仔裤', '卫衣', '西装外套', '阔腿裤'];
+  function buildSkus(rand) {
+    var skus = [];
+    // 2 个赔本爆款：低价引流款（89/99 元）、销量 top2、毛利率 -9% 锚定；大促加成 ×lossPromoBias 保持高增速
+    skus.push({ sku: 'W-0001', name: 'W-0001 爆款碎花连衣裙', category: '连衣裙', price: 89, cost: 0, stock: 0, isLoss: true, weight: 0.0365, promoBias: 1.4 });
+    skus.push({ sku: 'W-0002', name: 'W-0002 网红针织开衫', category: '针织衫', price: 99, cost: 0, stock: 0, isLoss: true, weight: 0.035, promoBias: 1.4 });
+    // 28 个正常款：价格 89~299 升序，权重近似均匀（赔本款占比 ≤8%，保证大促利润率）；成本率与增速系数按 SKU 差异化（四象限分布）
+    for (var i = 0; i < 28; i++) {
+      var price = Math.round((89 + (i / 27) * 210) / 5) * 5;
+      skus.push({
+        sku: 'W-' + String(i + 3).padStart(4, '0'),
+        name: 'W-' + String(i + 3).padStart(4, '0') + ' ' + CATEGORIES[i % CATEGORIES.length] + '款',
+        category: CATEGORIES[i % CATEGORIES.length],
+        price: price,
+        cost: 0, stock: 0, isLoss: false,
+        weight: 0.033 * Math.pow(0.995, i),
+        promoBias: CONFIG.normalPromoBiasRange[0] + rand() * (CONFIG.normalPromoBiasRange[1] - CONFIG.normalPromoBiasRange[0])
+      });
+    }
+    normalize(skus.map(function (s) { return s.weight; })).forEach(function (w, i) { skus[i].weight = w; });
+    // 成本（赔本款 1.02×售价；正常款按 SKU 成本率区间）
+    skus.forEach(function (s) {
+      var costRate = s.isLoss
+        ? CONFIG.lossCostRate
+        : CONFIG.costRateRange[0] + rand() * (CONFIG.costRateRange[1] - CONFIG.costRateRange[0]);
+      s.cost = round2(s.price * costRate);
+    });
+    return skus;
+  }
+
+  // ================= 主生成 =================
+  function generate() {
+    var rand = mulberry32(CONFIG.seed);
+    var skus = buildSkus(rand);
+    var days = [];
+    for (var d = CONFIG.start; d <= CONFIG.end; d = shift(d, 1)) days.push(d);
+
+    var isPromoDay = function (day) { return between(day, CONFIG.promoStart, CONFIG.promoEnd); };
+    var isLast7 = function (day) { return day >= CONFIG.last7Start; };
+
+    // ---- 日权重与支付单目标 ----
+    var dayWeights = days.map(function (day) {
+      var w = isPromoDay(day) ? CONFIG.promoDayWeight : 1;
+      if (isLast7(day)) w *= (1 - CONFIG.last7ConvDrop);
+      return w;
+    });
+    var totalW = sum(dayWeights);
+    var paidPerDay = dayWeights.map(function (w) { return CONFIG.totalPaidOrders * w / totalW; });
+
+    // 大促/日常 SKU 权重（大促 = 基础权重 × SKU 增速系数；赔本款 ×1.4 保持高增速且不失控）
+    var weightsDaily = skus.map(function (s) { return s.weight; });
+    var weightsPromo = skus.map(function (s) { return s.weight * s.promoBias; });
+    normalize(weightsPromo);
+
+    // ---- 订单生成 ----
+    var orders = [];
+    var orderSeq = 0;
+    var chIdx = {};
+    CONFIG.channels.forEach(function (c, i) { chIdx[c.key] = i; });
+
+    days.forEach(function (day, di) {
+      var promo = isPromoDay(day);
+      var weights = promo ? weightsPromo : weightsDaily;
+      var refundProb = promo ? CONFIG.refundPromo : CONFIG.refundDaily;
+      var discRange = promo ? CONFIG.discountPromo : CONFIG.discountDaily;
+
+      CONFIG.channels.forEach(function (ch) {
+        var target = paidPerDay[di] * ch.gmvmShare;
+        var nPaid = Math.floor(target) + (rand() < (target - Math.floor(target)) ? 1 : 0);
+        var nUnpaid = Math.floor(nPaid * 3 / 7) + (rand() < (nPaid * 3 / 7 - Math.floor(nPaid * 3 / 7)) ? 1 : 0);
+
+        for (var k = 0; k < nPaid + nUnpaid; k++) {
+          var isUnpaid = k >= nPaid;
+          var si = pickWeighted(weights, rand());
+          var sku = skus[si];
+          var status = isUnpaid ? '未支付' : (rand() < refundProb ? '已退款' : '已支付');
+          var qty = rand() < 0.75 ? 1 : (rand() < 0.8 ? 2 : 3);
+
+          var listPrice = round2(sku.price * (1 + rand() * 0.08));
+          var discount, coupon;
+          if (sku.isLoss) {
+            discount = round2(listPrice * CONFIG.lossDiscount);
+            coupon = 0;
+          } else {
+            discount = round2(listPrice * (discRange[0] + rand() * (discRange[1] - discRange[0])));
+            coupon = (rand() < CONFIG.couponProb) ? round2(listPrice * (CONFIG.couponRate[0] + rand() * (CONFIG.couponRate[1] - CONFIG.couponRate[0]))) : 0;
+          }
+          var paid = round2(Math.max(listPrice - discount - coupon, listPrice * 0.5));
+          // 金额字段一律为订单总额（×数量）
+          listPrice = round2(listPrice * qty);
+          discount = round2(discount * qty);
+          coupon = round2(coupon * qty);
+          paid = round2(paid * qty);
+
+          orderSeq++;
+          orders.push({
+            orderId: 'RX' + day.replace(/-/g, '') + '-' + String(orderSeq).padStart(6, '0'),
+            date: day, sku: sku.sku, channel: ch.key, status: status,
+            paid: paid, listPrice: listPrice, coupon: coupon, discount: discount,
+            refund: (status === '已退款') ? paid : 0, qty: qty
+          });
+        }
+      });
+    });
+
+    // ---- 渠道成交目标（标定 0/1 共用；自然按占比反推） ----
+    var totalGmvmTarget = 0;
+    CONFIG.channels.forEach(function (c) {
+      c.gmvmTarget = (c.roi === null) ? 0 : round2(c.spendPerDay * 60 * c.roi);
+      totalGmvmTarget += c.gmvmTarget;
+    });
+    totalGmvmTarget = totalGmvmTarget / (1 - CONFIG.channels[0].gmvmShare);
+    CONFIG.channels[0].gmvmTarget = round2(totalGmvmTarget * CONFIG.channels[0].gmvmShare);
+
+    // ---- 标定 0：全局货币缩放（所有金额字段同比例，保比率无损；后续缩放系数≈1 不再压缩金额结构） ----
+    var measuredTotal0 = 0;
+    orders.forEach(function (o) { if (o.status !== '未支付') measuredTotal0 += o.paid; });
+    var g0 = totalGmvmTarget / measuredTotal0;
+    orders.forEach(function (o) {
+      o.paid = round2(o.paid * g0);
+      o.refund = round2(o.refund * g0);
+      o.discount = round2(o.discount * g0);
+      o.coupon = round2(o.coupon * g0);
+      o.listPrice = round2(o.listPrice * g0);
+    });
+    skus.forEach(function (s) { s.cost = round2(s.cost * g0); });
+
+    // ---- 标定 1：渠道成交残差缩放（ROI 精确） ----
+    var gmvmByChannel = function (chKey) {
+      var s = 0;
+      orders.forEach(function (o) {
+        if (o.channel === chKey && o.status !== '未支付') s += o.paid;
+      });
+      return s;
+    };
+    var chFactors = {};
+    CONFIG.channels.forEach(function (c) {
+      var measured = gmvmByChannel(c.key) || 1;
+      chFactors[c.key] = c.gmvmTarget / measured;
+    });
+    orders.forEach(function (o) {
+      var f = chFactors[o.channel];
+      o.paid = round2(o.paid * f);
+      if (o.status === '已退款') o.refund = o.paid;
+    });
+
+    // ---- 标定 2：大促/日常缩放（增速 1.8 精确 → 大促 GMV 占比 0.474） ----
+    var promoGmvmShareTarget = 0.474; // 增速 1.8 ⇔ 占比 0.474
+    var gmvPromo = 0, gmvDaily = 0;
+    orders.forEach(function (o) {
+      if (o.status === '未支付') return;
+      if (isPromoDay(o.date)) gmvPromo += o.paid; else gmvDaily += o.paid;
+    });
+    var fPromo = (totalGmvmTarget * promoGmvmShareTarget) / gmvPromo;
+    var fDaily = (totalGmvmTarget * (1 - promoGmvmShareTarget)) / gmvDaily;
+    orders.forEach(function (o) {
+      if (o.status === '未支付') return;
+      var f = isPromoDay(o.date) ? fPromo : fDaily;
+      o.paid = round2(o.paid * f);
+      if (o.status === '已退款') o.refund = o.paid;
+    });
+
+    // ---- 标定 3：赔本款毛利率锚定（实付口径 -9.0% 精确；先于直通车日缩放，日缩放不再触碰赔本款） ----
+    var lossSku = {};
+    skus.forEach(function (s) { lossSku[s.sku] = s; });
+    orders.forEach(function (o) {
+      var s = lossSku[o.sku];
+      if (!s || !s.isLoss || o.status === '未支付') return;
+      var costTotal = round2(s.cost * o.qty);
+      o.paid = round2(costTotal / (1 - CONFIG.lossMargin)); // 毛利率 = (paid-cost)/paid = lossMargin
+      o.listPrice = round2(o.paid / (1 - CONFIG.lossDiscount));
+      o.discount = round2(o.listPrice - o.paid);
+      o.coupon = 0;
+      if (o.status === '已退款') o.refund = o.paid;
+    });
+
+    // ---- 标定 4：直通车日成交缩放（仅非赔本款；日 ROI 恒 0.8×f_period < 1 → 预警「连续7天」稳定触发） ----
+    var ztc = CONFIG.channels[1];
+    days.forEach(function (day) {
+      var target = ztc.spendPerDay * ztc.roi * (isPromoDay(day) ? fPromo : fDaily);
+      var lossSum = 0, normalSum = 0;
+      orders.forEach(function (o) {
+        if (o.channel !== ztc.key || o.date !== day || o.status === '未支付') return;
+        if (lossSku[o.sku] && lossSku[o.sku].isLoss) lossSum += o.paid; else normalSum += o.paid;
+      });
+      var f = normalSum > 0 ? ((target - lossSum) / normalSum) : 1;
+      orders.forEach(function (o) {
+        if (o.channel !== ztc.key || o.date !== day || o.status === '未支付') return;
+        if (lossSku[o.sku] && lossSku[o.sku].isLoss) return;
+        o.paid = round2(o.paid * f);
+        if (o.status === '已退款') o.refund = o.paid;
+      });
+    });
+
+    // ---- 流量表（由订单反推，漏斗层间精确；裁定 #2） ----
+    var traffic = [];
+    days.forEach(function (day) {
+      var last7 = isLast7(day);
+      var cartOrder = last7 ? CONFIG.funnel.cartOrderLast7 : CONFIG.funnel.cartOrder;
+      CONFIG.channels.forEach(function (ch) {
+        var paid = 0, unpaid = 0;
+        orders.forEach(function (o) {
+          if (o.date === day && o.channel === ch.key) { if (o.status === '未支付') unpaid++; else paid++; }
+        });
+        var placed = paid + unpaid;
+        var cart = placed / cartOrder;
+        var detail = cart / CONFIG.funnel.detailCart;
+        var visitors = detail / CONFIG.funnel.visitDetail;
+        var exposure = visitors / CONFIG.funnel.expVisit;
+        traffic.push({
+          date: day, channel: ch.key,
+          exposure: roundInt(exposure),
+          clicks: roundInt(exposure * ch.ctr),
+          visitors: roundInt(visitors),
+          detailViews: roundInt(detail),
+          cartAdds: roundInt(cart),
+          spend: ch.spendPerDay
+        });
+      });
+    });
+
+    // ---- 库存（周转 55 天） ----
+    var qtyBySku = {};
+    orders.forEach(function (o) {
+      if (o.status === '未支付') return;
+      qtyBySku[o.sku] = (qtyBySku[o.sku] || 0) + o.qty;
+    });
+    skus.forEach(function (s) {
+      var sold = qtyBySku[s.sku] || 0;
+      s.stock = Math.round(sold * CONFIG.stockTurnoverDays / 60 * (0.95 + rand() * 0.1));
+    });
+
+    return {
+      span: { start: CONFIG.start, end: CONFIG.end, promoStart: CONFIG.promoStart, promoEnd: CONFIG.promoEnd },
+      channels: CONFIG.channels.map(function (c) { return { key: c.key, slot: c.slot, spendPerDay: c.spendPerDay, roi: c.roi }; }),
+      products: skus.map(function (s) { return { sku: s.sku, name: s.name, category: s.category, cost: s.cost, price: s.price, stock: s.stock }; }),
+      orders: orders,
+      traffic: traffic
+    };
+  }
+
+  return { generate: generate, CONFIG: CONFIG };
+});
+
+
+/* ===== js/store.js ===== */
+// store.js — 全局响应式状态（唯一状态持有者）
+// 依赖：Vue（reactive）。仅浏览器运行——check.mjs 不得 require 本文件（architecture.md §1：UMD 只限纯函数层）
+// 状态形状见 architecture.md §4.2；时间筛选预设随数据模式变化（design.md §2.2）
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  var reactive = Vue.reactive;
+
+  // ---- 视图常量（design.md §2.1：标题即「问题标题」） ----
+  var VIEWS = [
+    { key: 'cockpit', label: '驾驶舱', question: '我现在的经营健康吗？' },
+    { key: 'review', label: '复盘中心', question: '这次大促赚没赚钱？' },
+    { key: 'funnel', label: '转化漏斗', question: '流量卡在哪一环？' },
+    { key: 'rx', label: '处方笺', question: '接下来该做什么？' },
+    { key: 'sandbox', label: '沙盘模拟器', question: '这么做赚多少？' }
+  ];
+
+  // ---- 日期工具（YYYY-MM-DD） ----
+  function toDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmt(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function shift(s, n) { var d = toDate(s); d.setDate(d.getDate() + n); return fmt(d); }
+
+  // ---- 演示数据固定区间（design.md §5.2） ----
+  var DEMO_RANGE = {
+    start: '2026-05-20', end: '2026-07-20',
+    promoStart: '2026-06-01', promoEnd: '2026-06-20'
+  };
+  // 日常 = 全部减去大促期（两段闭区间）
+  var DEMO_RANGES = {
+    all: [[DEMO_RANGE.start, DEMO_RANGE.end]],
+    promo: [[DEMO_RANGE.promoStart, DEMO_RANGE.promoEnd]],
+    daily: [[DEMO_RANGE.start, shift(DEMO_RANGE.promoStart, -1)], [shift(DEMO_RANGE.promoEnd, 1), DEMO_RANGE.end]]
+  };
+
+  // ---- 时间预设（design.md §2.2：预设随数据模式变化） ----
+  function presetsFor(dataMode) {
+    if (dataMode === 'demo') {
+      return [
+        { key: 'all', label: '全部(60天)' },
+        { key: 'promo', label: '大促期(06-01~06-20)' },
+        { key: 'daily', label: '日常(40天)' },
+        { key: 'custom', label: '自定义' }
+      ];
+    }
+    return [
+      { key: 'all', label: '全部' },
+      { key: 'last7', label: '近7天' },
+      { key: 'last30', label: '近30天' },
+      { key: 'custom', label: '自定义' }
+    ];
+  }
+
+  function resolveRange(dataMode, key, rawData, custom) {
+    if (dataMode === 'demo') {
+      if (key === 'custom') return (custom && custom.start) ? [[custom.start, custom.end]] : DEMO_RANGES.all.map(copy);
+      return DEMO_RANGES[key].map(copy);
+    }
+    // 我的数据：按数据实际起止计算；未导入时退回演示区间（Step 19 导入后生效）
+    var span = (rawData && rawData.span) ? rawData.span : { start: DEMO_RANGE.start, end: DEMO_RANGE.end };
+    if (key === 'all') return [[span.start, span.end]];
+    if (key === 'last7') return [[shift(span.end, -6), span.end]];
+    if (key === 'last30') return [[shift(span.end, -29), span.end]];
+    return (custom && custom.start) ? [[custom.start, custom.end]] : [[span.start, span.end]];
+  }
+  function copy(r) { return r.slice(); }
+
+  // ---- 全局状态 ----
+  // 数据集（20k 行级）一律 markRaw：只读大数据集不进 Vue 响应式，避免 22 万+ 代理陷阱拖死重算
+  var demoData = (typeof Rx !== 'undefined' && Rx.demo) ? Rx.demo.generate() : null;
+  if (demoData && typeof Vue !== 'undefined' && Vue.markRaw) demoData = Vue.markRaw(demoData);
+  var store = reactive({
+    view: 'cockpit',                 // 当前视图（report 为独立报告页）
+    lastView: 'cockpit',             // 进入报告页前的视图（返回用）
+    dataMode: 'demo',                // demo / mydata
+    timeRange: { preset: 'all', ranges: resolveRange('demo', 'all', null, null) },
+    reviewTab: 'attribution',        // 复盘中心二级 Tab（Step 13 使用；预警下钻预设）
+    rawData: demoData,               // 当前数据（演示/导入）
+    demoData: demoData,              // 演示数据（固定一份）
+    importedData: null,              // 导入数据（Step 19）
+    promoPeriod: null,               // 我的数据模式大促期设置（Step 19，裁定 #7）
+    csvReport: null,                 // CSV 导入报告（Step 19）
+    importOpen: false,               // 导入面板开关（Step 19）
+    sandboxParams: null              // 沙盘四项参数（Step 16）
+  });
+
+  Rx.store = store;
+  Rx.VIEWS = VIEWS;
+
+  Rx.storeActions = {
+    setView: function (key) {
+      if (key !== 'report') store.lastView = key;
+      store.view = key;
+    },
+    setDataMode: function (mode) {
+      store.dataMode = mode;
+      // 数据切换：demo → 固定演示数据；mydata → 已导入数据（未导入则回退演示数据并提示）
+      store.rawData = mode === 'demo' ? store.demoData : (store.importedData || store.demoData);
+      store.timeRange = { preset: 'all', ranges: resolveRange(mode, 'all', store.rawData, null) };
+    },
+    setImportedData: function (raw, report) {
+      var r = (typeof Vue !== 'undefined' && Vue.markRaw) ? Vue.markRaw(raw) : raw;
+      var rep = (typeof Vue !== 'undefined' && Vue.markRaw) ? Vue.markRaw(report) : report;
+      store.importedData = r;
+      store.rawData = r;
+      store.csvReport = rep;
+      store.dataMode = 'mydata';
+      store.timeRange = { preset: 'all', ranges: resolveRange('mydata', 'all', r, null) };
+    },
+    setPromoPeriod: function (p) { store.promoPeriod = p; },
+    toggleImport: function (v) { store.importOpen = (typeof v === 'boolean') ? v : !store.importOpen; },
+    setPreset: function (key) {
+      store.timeRange = { preset: key, ranges: resolveRange(store.dataMode, key, store.rawData, null) };
+    },
+    setCustomRange: function (start, end) {
+      if (!start || !end || start > end) return;
+      store.timeRange = { preset: 'custom', ranges: [[start, end]] };
+    },
+    setReviewTab: function (tab) { store.reviewTab = tab; },
+    setSandboxParams: function (params) { store.sandboxParams = params; },
+    presetsFor: function () { return presetsFor(store.dataMode); }
+  };
+})();
+
+
+/* ===== js/metrics.js ===== */
+// metrics.js — 指标计算层（UMD 纯函数，design.md §6.1 口径 / §6.2 健康分 / §5.3 类目阈值表）
+// 铁律：只接收 rawData 与区间参数，不得读取全局状态（architecture.md §1）
+(function (global, factory) {
+  if (typeof module !== 'undefined' && module.exports) { module.exports = factory(); }
+  else { global.Rx = global.Rx || {}; global.Rx.metrics = factory(); }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---- 类目阈值表（design.md §5.3：退款率阈值/转化率基准/详情→加购基准/综合ROI基准） ----
+  var BENCHMARKS = {
+    '女装': { refundRate: 0.25, conversion: 0.025, detailToCart: 0.50, roi: 8.0 },
+    '3C数码': { refundRate: 0.15, conversion: 0.035, detailToCart: 0.55, roi: 6.0 },
+    '美妆': { refundRate: 0.20, conversion: 0.030, detailToCart: 0.52, roi: 7.0 },
+    '食品': { refundRate: 0.05, conversion: 0.040, detailToCart: 0.60, roi: 12.0 },
+    '默认': { refundRate: 0.20, conversion: 0.030, detailToCart: 0.52, roi: 8.0 }
+  };
+  // 子类目 → 大类归一（演示数据子类目归入女装；导入数据按大类名直接匹配）
+  var CATEGORY_ALIAS = {
+    '连衣裙': '女装', 'T恤': '女装', '半身裙': '女装', '衬衫': '女装', '针织衫': '女装',
+    '风衣': '女装', '牛仔裤': '女装', '卫衣': '女装', '西装外套': '女装', '阔腿裤': '女装'
+  };
+
+  var PAID_OK = { '已支付': true, '已退款': true };
+
+  // ---- 工具 ----
+  function inRanges(date, ranges) {
+    for (var i = 0; i < ranges.length; i++) {
+      if (date >= ranges[i][0] && date <= ranges[i][1]) return true;
+    }
+    return false;
+  }
+  function toDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function daysBetween(a, b) { return Math.round((toDate(b) - toDate(a)) / 86400000) + 1; }
+  function countDays(ranges) {
+    var n = 0;
+    ranges.forEach(function (r) { n += daysBetween(r[0], r[1]); });
+    return n;
+  }
+  function round2(x) { return Math.round(x * 100) / 100; }
+  // 分段线性映射（pts 为 [x,y] 升序数组，两侧钳位）
+  function pline(x, pts) {
+    if (x <= pts[0][0]) return pts[0][1];
+    for (var i = 1; i < pts.length; i++) {
+      if (x <= pts[i][0]) {
+        var a = pts[i - 1], b = pts[i];
+        return a[1] + (x - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+
+  function detectCategory(products) {
+    var count = {};
+    products.forEach(function (p) {
+      var c = CATEGORY_ALIAS[p.category] || p.category || '默认';
+      count[c] = (count[c] || 0) + 1;
+    });
+    var best = '默认', bestN = -1;
+    for (var k in count) { if (count[k] > bestN) { best = k; bestN = count[k]; } }
+    return best;
+  }
+
+  // ================= 主入口 =================
+  // compute(rawData, {ranges, promo, category})
+  //   ranges: [[起,止],...] 时间区间（含端点）；promo: {start,end} 大促期（战报速览与 SKU 增速用，默认取 span）
+  function compute(rawData, opts) {
+    opts = opts || {};
+    var ranges = opts.ranges || [[rawData.span.start, rawData.span.end]];
+    var promo = opts.promo || { start: rawData.span.promoStart, end: rawData.span.promoEnd };
+    var category = opts.category || detectCategory(rawData.products);
+    var bench = BENCHMARKS[category] || BENCHMARKS['默认'];
+
+    var orders = rawData.orders, traffic = rawData.traffic, products = rawData.products;
+    var span = rawData.span;
+
+    // ---- 过滤 ----
+    var ordersIn = orders.filter(function (o) { return inRanges(o.date, ranges); });
+    var trafficIn = traffic.filter(function (t) { return inRanges(t.date, ranges); });
+    var paidOrders = ordersIn.filter(function (o) { return PAID_OK[o.status]; });
+
+    var costMap = {};
+    products.forEach(function (p) { costMap[p.sku] = p.cost; });
+
+    // ---- 金额汇总（折扣/券/成本只计支付成功单，与 GMV 口径一致） ----
+    var gmvm = 0, discount = 0, coupon = 0, refund = 0, cost = 0, qtySold = 0;
+    paidOrders.forEach(function (o) {
+      gmvm += o.paid;
+      discount += o.discount;
+      coupon += o.coupon;
+      refund += o.refund;
+      cost += costMap[o.sku] * o.qty;
+      qtySold += o.qty;
+    });
+    var spend = 0, exposure = 0, visitors = 0, detail = 0, cart = 0, clicks = 0;
+    trafficIn.forEach(function (t) {
+      spend += t.spend; exposure += t.exposure; visitors += t.visitors;
+      detail += t.detailViews; cart += t.cartAdds; clicks += t.clicks;
+    });
+
+    var placedCount = ordersIn.length;
+    var paidOkCount = paidOrders.length;
+    var refundCount = ordersIn.filter(function (o) { return o.status === '已退款'; }).length;
+
+    // ---- KPI ----
+    var kpi = {
+      gmvm: round2(gmvm),
+      orders: placedCount,
+      paidOrders: paidOkCount,
+      conversion: visitors > 0 ? paidOkCount / visitors : 0,
+      roi: spend > 0 ? gmvm / spend : null,
+      aov: paidOkCount > 0 ? gmvm / paidOkCount : 0,
+      refundRate: paidOkCount > 0 ? refundCount / paidOkCount : 0,
+      grossMargin: gmvm > 0 ? (gmvm - cost) / gmvm : 0
+    };
+
+    // ---- 漏斗六层（design.md §4.3：每层人数 + 层间转化率 + 流失占比） ----
+    function stage(label, count, prev) {
+      return {
+        label: label,
+        count: Math.round(count),
+        conv: prev > 0 ? count / prev : 0,
+        lossPct: prev > 0 ? Math.max(0, (prev - count) / prev) : 0
+      };
+    }
+    var funnel = [
+      stage('曝光', exposure, null),
+      stage('访客', visitors, exposure),
+      stage('商品详情', detail, visitors),
+      stage('加购', cart, detail),
+      stage('下单', placedCount, cart),
+      stage('支付成功', paidOkCount, placedCount)
+    ];
+
+    // ---- 渠道归因（§6.1：花费→点击→成交→ROI→利润率） ----
+    var chKeys = {};
+    ordersIn.forEach(function (o) { chKeys[o.channel] = true; });
+    trafficIn.forEach(function (t) { chKeys[t.channel] = true; });
+    var attribution = Object.keys(chKeys).map(function (key) {
+      var spendC = 0, clicksC = 0, visitorsC = 0;
+      trafficIn.forEach(function (t) { if (t.channel === key) { spendC += t.spend; clicksC += t.clicks; visitorsC += t.visitors; } });
+      var gmvmC = 0, costC = 0, refundC = 0, discC = 0, coupC = 0, paidC = 0;
+      paidOrders.forEach(function (o) {
+        if (o.channel === key) {
+          gmvmC += o.paid; costC += costMap[o.sku] * o.qty; refundC += o.refund;
+          discC += o.discount; coupC += o.coupon; paidC += 1;
+        }
+      });
+      return {
+        channel: key,
+        spend: round2(spendC),
+        clicks: clicksC,
+        visitors: visitorsC,
+        paidOrders: paidC,
+        conv: visitorsC > 0 ? paidC / visitorsC : 0,
+        gmvm: round2(gmvmC),
+        roi: spendC > 0 ? gmvmC / spendC : null,
+        profitRate: gmvmC > 0 ? (gmvmC - discC - coupC - refundC - spendC - costC) / gmvmC : 0
+      };
+    });
+    attribution.sort(function (a, b) { return b.gmvm - a.gmvm; });
+
+    // ---- 利润穿透 + 虚假繁荣指数（§6.1） ----
+    var profit = gmvm - discount - coupon - refund - spend - cost;
+    var waterfall = {
+      gmvm: round2(gmvm), discount: round2(discount), coupon: round2(coupon),
+      refund: round2(refund), spend: round2(spend), cost: round2(cost), profit: round2(profit)
+    };
+    var index = gmvm > 0 ? profit / gmvm : 0;
+    var prosperity = {
+      index: index,
+      comment: index > 0.3 ? '大促真赚钱' : (index >= 0.1 ? '利润偏薄' : (index >= 0 ? '赔本赚吆喝' : '亏损大促'))
+    };
+
+    // ---- SKU 维度（四象限：销量/毛利率/大促增速） ----
+    var promoDays = daysBetween(promo.start, promo.end);
+    var dailyDays = Math.max(daysBetween(span.start, span.end) - promoDays, 1);
+    var skuAgg = {};
+    ordersIn.forEach(function (o) { skuAgg[o.sku] = skuAgg[o.sku] || { sales: 0, gmvm: 0, cost: 0, promo: 0, daily: 0 }; });
+    ordersIn.forEach(function (o) {
+      var v = skuAgg[o.sku];
+      v.sales += 1;
+      if (o.date >= promo.start && o.date <= promo.end) v.promo += 1; else v.daily += 1;
+      if (PAID_OK[o.status]) { v.gmvm += o.paid; v.cost += costMap[o.sku] * o.qty; }
+    });
+    var skus = Object.keys(skuAgg).map(function (sku) {
+      var v = skuAgg[sku];
+      var p = products.find(function (x) { return x.sku === sku; }) || {};
+      var promoAvg = v.promo / promoDays;
+      var dailyAvg = v.daily / dailyDays;
+      return {
+        sku: sku,
+        name: p.name || sku,
+        price: p.price || 0,
+        costRate: (p.price > 0) ? (p.cost / p.price) : 0,
+        sales: v.sales,
+        gmvm: round2(v.gmvm),
+        margin: v.gmvm > 0 ? (v.gmvm - v.cost) / v.gmvm : 0,
+        growth: dailyAvg > 0 ? promoAvg / dailyAvg - 1 : null
+      };
+    });
+    skus.sort(function (a, b) { return b.sales - a.sales; });
+
+    // ---- 战报速览（固定对比：大促期 vs 数据内其余天，独立于全局时间筛选） ----
+    var promoOverview = (function () {
+      var pg = 0, dg = 0, po = 0, dc = 0;
+      var pd = 0, pc = 0, pr = 0, pcost = 0, dd = 0, dcoup = 0, dr = 0, dcost = 0;
+      orders.forEach(function (o) {
+        if (!PAID_OK[o.status]) return;
+        if (o.date >= promo.start && o.date <= promo.end) {
+          pg += o.paid; po += 1; pd += o.discount; pc += o.coupon; pr += o.refund; pcost += costMap[o.sku] * o.qty;
+        } else if (o.date >= span.start && o.date <= span.end) {
+          dg += o.paid; dc += 1; dd += o.discount; dcoup += o.coupon; dr += o.refund; dcost += costMap[o.sku] * o.qty;
+        }
+      });
+      var pspend = 0, dspend = 0;
+      traffic.forEach(function (t) {
+        if (t.date >= promo.start && t.date <= promo.end) pspend += t.spend;
+        else if (t.date >= span.start && t.date <= span.end) dspend += t.spend;
+      });
+      return {
+        promoGmvm: round2(pg), dailyGmvm: round2(dg),
+        promoOrders: po, dailyOrders: dc,
+        promoDays: promoDays, dailyDays: dailyDays,
+        growth: dg > 0 ? (pg / promoDays) / (dg / dailyDays) : null,
+        promoProfit: round2(pg - pd - pc - pr - pcost - pspend),
+        dailyProfit: round2(dg - dd - dcoup - dr - dcost - dspend),
+        promoRoi: pspend > 0 ? pg / pspend : null,
+        dailyRoi: dspend > 0 ? dg / dspend : null
+      };
+    })();
+
+    // ---- 渠道×日序列（Step 7 预警「ROI 连续 7 天」用） ----
+    var dailySpend = {}, dailyGmvm = {};
+    trafficIn.forEach(function (t) { var k = t.channel + '|' + t.date; dailySpend[k] = (dailySpend[k] || 0) + t.spend; });
+    paidOrders.forEach(function (o) { var k = o.channel + '|' + o.date; dailyGmvm[k] = (dailyGmvm[k] || 0) + o.paid; });
+    var dailyKeys = {};
+    Object.keys(dailySpend).forEach(function (k) { dailyKeys[k] = true; });
+    Object.keys(dailyGmvm).forEach(function (k) { dailyKeys[k] = true; });
+    var channelDaily = Object.keys(dailyKeys).sort().map(function (k) {
+      var parts = k.split('|');
+      var s = dailySpend[k] || 0, g = dailyGmvm[k] || 0;
+      return { channel: parts[0], date: parts[1], gmvm: round2(g), spend: round2(s), roi: s > 0 ? g / s : null };
+    });
+
+    // ---- 日转化率序列（Step 7 预警「转化率骤降」用） ----
+    var visByDate = {}, paidByDate = {};
+    trafficIn.forEach(function (t) { visByDate[t.date] = (visByDate[t.date] || 0) + t.visitors; });
+    paidOrders.forEach(function (o) { paidByDate[o.date] = (paidByDate[o.date] || 0) + 1; });
+    var dateSet = {};
+    Object.keys(visByDate).forEach(function (d) { dateSet[d] = true; });
+    Object.keys(paidByDate).forEach(function (d) { dateSet[d] = true; });
+    var dailyConv = Object.keys(dateSet).sort().map(function (date) {
+      var vis = visByDate[date] || 0, p = paidByDate[date] || 0;
+      return { date: date, paid: p, visitors: vis, conv: vis > 0 ? p / vis : 0 };
+    });
+
+    // ---- 日序列（KPI sparkline / 趋势图 / 环比基线用） ----
+    var dGmvm = {}, dDisc = {}, dCoup = {}, dRefund = {}, dCost = {}, dSpend = {}, dPaid = {};
+    paidOrders.forEach(function (o) {
+      var d = o.date;
+      dGmvm[d] = (dGmvm[d] || 0) + o.paid;
+      dDisc[d] = (dDisc[d] || 0) + o.discount;
+      dCoup[d] = (dCoup[d] || 0) + o.coupon;
+      dRefund[d] = (dRefund[d] || 0) + o.refund;
+      dCost[d] = (dCost[d] || 0) + costMap[o.sku] * o.qty;
+      dPaid[d] = (dPaid[d] || 0) + 1;
+    });
+    trafficIn.forEach(function (t) { dSpend[t.date] = (dSpend[t.date] || 0) + t.spend; });
+    var dailySeries = Object.keys(dateSet).sort().map(function (date) {
+      var g = dGmvm[date] || 0, sp = dSpend[date] || 0, p = dPaid[date] || 0;
+      return {
+        date: date,
+        gmvm: round2(g),
+        profit: round2(g - (dDisc[date] || 0) - (dCoup[date] || 0) - (dRefund[date] || 0) - (dCost[date] || 0) - sp),
+        spend: round2(sp),
+        paid: p,
+        aov: p > 0 ? round2(g / p) : 0,
+        roi: sp > 0 ? g / sp : null,
+        conv: visByDate[date] > 0 ? p / visByDate[date] : 0
+      };
+    });
+
+    // ---- 库存周转（§6.1：Σ库存 ÷ 日均销量件数） ----
+    var totalStock = 0;
+    products.forEach(function (p) { totalStock += p.stock; });
+    var spanDays = countDays(ranges);
+    var turnover = qtySold > 0 ? totalStock / (qtySold / spanDays) : null;
+
+    // ---- 健康分（§6.2 + 裁定 #11：ROI 相对类目基准） ----
+    var roiScore = pline(kpi.roi / bench.roi, [[0, 0], [0.25, 0], [0.5, 30], [1, 60], [1.5, 100]]);
+    var convScore = pline(kpi.conversion / bench.conversion, [[0, 0], [0.3, 0], [0.5, 30], [1, 70], [1.5, 100]]);
+    var profitRate = gmvm > 0 ? profit / gmvm : 0;
+    var profitScore = pline(profitRate, [[-1, 0], [0, 40], [0.15, 70], [0.30, 100]]);
+    var refundScore = pline(kpi.refundRate / bench.refundRate, [[0, 100], [1, 100], [1.5, 50], [2, 0]]);
+    var stockScore = pline(turnover, [[0, 100], [30, 100], [60, 50], [120, 0]]);
+    var score = Math.round((0.30 * roiScore + 0.20 * convScore + 0.20 * profitScore + 0.15 * refundScore + 0.05 * stockScore) * 10) / 10;
+    var band = score >= 85 ? '优秀' : (score >= 70 ? '良好' : (score >= 60 ? '亚健康' : '危险'));
+    var bandStatus = score >= 85 ? 'good' : (score >= 60 ? 'warning' : 'critical');
+    var bandComment = {
+      '优秀': '各项指标健康，保持当前节奏',
+      '良好': '整体健康，个别指标有优化空间',
+      '亚健康': '多项指标偏离健康区间，建议查看预警与处方',
+      '危险': '经营风险较高，请立即处理预警项'
+    }[band];
+    var health = {
+      score: score,
+      band: band,
+      bandStatus: bandStatus,
+      comment: bandComment,
+      parts: [
+        { name: '综合ROI', score: round2(roiScore), weight: 0.30 },
+        { name: '转化率', score: round2(convScore), weight: 0.20 },
+        { name: '真实利润率', score: round2(profitScore), weight: 0.20 },
+        { name: '退款健康度', score: round2(refundScore), weight: 0.15 },
+        { name: '库存周转', score: round2(stockScore), weight: 0.05 }
+      ]
+    };
+
+    return {
+      category: category,
+      bench: bench,
+      promoActive: ranges.some(function (r) { return r[0] <= promo.end && r[1] >= promo.start; }),
+      kpi: kpi,
+      funnel: funnel,
+      attribution: attribution,
+      waterfall: waterfall,
+      prosperity: prosperity,
+      health: health,
+      skus: skus,
+      promoOverview: promoOverview,
+      channelDaily: channelDaily,
+      dailyConv: dailyConv,
+      dailySeries: dailySeries,
+      turnover: turnover
+    };
+  }
+
+  return { compute: compute, BENCHMARKS: BENCHMARKS, CATEGORY_ALIAS: CATEGORY_ALIAS, detectCategory: detectCategory };
+});
+
+
+/* ===== js/rules.js ===== */
+// rules.js — 规则引擎（UMD 纯函数）
+// Step 7：预警规则（design.md §6.3，六条 + 跳转映射）；Step 8 追加处方（§6.4）；Step 10 追加诊断官话术（§6.5）
+// 铁律：只接收 metrics 输出与数据参数，不得读取全局状态（architecture.md §1）
+(function (global, factory) {
+  if (typeof module !== 'undefined' && module.exports) { module.exports = factory(); }
+  else { global.Rx = global.Rx || {}; global.Rx.rules = factory(); }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var LEVEL_ORDER = { critical: 0, warning: 1 };
+
+  // ---- 1. 渠道 ROI 过低：渠道 ROI < 1 连续 7 天（channelDaily 序列按日期扫描连续段） ----
+  function channelRoiAlerts(M) {
+    var out = [];
+    var byChannel = {};
+    M.channelDaily.forEach(function (d) {
+      (byChannel[d.channel] = byChannel[d.channel] || []).push(d);
+    });
+    Object.keys(byChannel).forEach(function (ch) {
+      var days = byChannel[ch].slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var streak = 0, last = null;
+      days.forEach(function (d) {
+        if (d.roi !== null && d.roi < 1) { streak++; last = d.date; }
+        else streak = 0;
+      });
+      if (streak >= 7) {
+        var att = M.attribution.find(function (a) { return a.channel === ch; }) || { roi: null };
+        out.push({
+          id: 'channel-roi-low', title: '渠道 ROI 过低', level: 'critical',
+          channel: ch,
+          current: att.roi !== null ? (ch + ' ROI ' + att.roi.toFixed(2)) : ch,
+          threshold: 'ROI ≥ 1.0（连续 7 天）',
+          triggerDate: last,
+          targetView: 'review', targetTab: 'attribution'
+        });
+      }
+    });
+    return out;
+  }
+
+  // ---- 2. 赔本爆款：销量前 20% 且毛利率 < 0（销量 = 当前区间订单数，skus 已按销量降序） ----
+  function lossBusterAlerts(M) {
+    var topN = Math.max(1, Math.round(M.skus.length * 0.2));
+    var losers = M.skus.slice(0, topN).filter(function (s) { return s.margin < 0; });
+    if (!losers.length) return [];
+    return [{
+      id: 'loss-buster', title: '赔本爆款', level: 'critical',
+      current: losers.map(function (s) {
+        return s.name + ' 毛利率 ' + (s.margin * 100).toFixed(1) + '%';
+      }).join('；'),
+      threshold: '销量前 20% 商品毛利率 ≥ 0',
+      triggerDate: null,
+      targetView: 'review', targetTab: 'products'
+    }];
+  }
+
+  // ---- 3. 转化率骤降：近 7 天支付转化率较前 7 天环比下降 > 10% ----
+  function convDropAlerts(M) {
+    var arr = M.dailyConv.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    if (arr.length < 14) return [];
+    function avg(xs) { var s = 0; xs.forEach(function (x) { s += x.conv; }); return s / xs.length; }
+    var last7 = avg(arr.slice(-7)), prev7 = avg(arr.slice(-14, -7));
+    var drop = prev7 > 0 ? (last7 - prev7) / prev7 : 0;
+    if (drop <= -0.10) {
+      return [{
+        id: 'conv-drop', title: '转化率骤降', level: 'warning',
+        current: '近7天转化率周环比 ' + (drop * 100).toFixed(1) + '%',
+        threshold: '周环比下降 ≤ 10%',
+        triggerDate: arr[arr.length - 1].date,
+        targetView: 'funnel', targetTab: null
+      }];
+    }
+    return [];
+  }
+
+  // ---- 4. 加购流失过高：加购→下单流失率 > 40% ----
+  function cartLossAlerts(M) {
+    var cart = M.funnel.find(function (x) { return x.label === '加购'; });
+    var order = M.funnel.find(function (x) { return x.label === '下单'; });
+    if (!cart || !order) return [];
+    var loss = cart.count > 0 ? (cart.count - order.count) / cart.count : 0;
+    if (loss > 0.40) {
+      return [{
+        id: 'cart-loss', title: '加购流失过高', level: 'warning',
+        current: '加购→下单流失 ' + (loss * 100).toFixed(1) + '%',
+        threshold: '流失率 ≤ 40%',
+        triggerDate: null,
+        targetView: 'funnel', targetTab: null
+      }];
+    }
+    return [];
+  }
+
+  // ---- 5. 退款率过高：退款率 > 类目阈值（§5.3） ----
+  function refundAlerts(M) {
+    if (M.kpi.refundRate > M.bench.refundRate) {
+      return [{
+        id: 'refund-high', title: '退款率过高', level: 'warning',
+        current: '退款率 ' + (M.kpi.refundRate * 100).toFixed(1) + '%',
+        threshold: '类目阈值 ' + (M.bench.refundRate * 100).toFixed(0) + '%（' + M.category + '）',
+        triggerDate: null,
+        targetView: 'review', targetTab: 'waterfall'
+      }];
+    }
+    return [];
+  }
+
+  // ---- 6. 库存周转过慢：周转天数 > 60 天 ----
+  function stockAlerts(M) {
+    if (M.turnover !== null && M.turnover > 60) {
+      return [{
+        id: 'stock-slow', title: '库存周转过慢', level: 'warning',
+        current: '库存周转 ' + Math.round(M.turnover) + ' 天',
+        threshold: '周转 ≤ 60 天',
+        triggerDate: null,
+        targetView: 'cockpit', targetTab: null
+      }];
+    }
+    return [];
+  }
+
+  // ---- 汇总：严重度排序（critical 在前，同级按触发日期倒序） ----
+  function detectAlerts(M) {
+    var alerts = []
+      .concat(channelRoiAlerts(M))
+      .concat(lossBusterAlerts(M))
+      .concat(convDropAlerts(M))
+      .concat(cartLossAlerts(M))
+      .concat(refundAlerts(M))
+      .concat(stockAlerts(M));
+    alerts.sort(function (a, b) {
+      if (LEVEL_ORDER[a.level] !== LEVEL_ORDER[b.level]) return LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level];
+      return (b.triggerDate || '') < (a.triggerDate || '') ? -1 : 1;
+    });
+    return alerts;
+  }
+
+  // ================= 处方引擎（design.md §6.4，含裁定 #3/#12） =================
+  // 边际利润率（不含渠道花费）：(GMV − 折扣 − 券 − 退款 − 成本) / GMV
+  function marginRate(M) {
+    var w = M.waterfall;
+    return w.gmvm > 0 ? (w.gmvm - w.discount - w.coupon - w.refund - w.cost) / w.gmvm : 0;
+  }
+  function round2(x) { return Math.round(x * 100) / 100; }
+
+  // 收益分档（区间收益，元）：≥8万→3；≥3万→2；>0→1
+  function benefitTier(b) {
+    if (b >= 80000) return 3;
+    if (b >= 30000) return 2;
+    return 1;
+  }
+  // 优先级 = 收益分档 × 可执行性（易 1.0 / 中 0.8 / 难 0.6，§6.4）
+  function priorityOf(tier, feas) { return round2(tier * feas); }
+
+  // 1. 渠道预算重分配（渠道 ROI < 1 → 缩减 30% 转投最高 ROI 渠道）
+  function budgetPrescription(M) {
+    var low = M.attribution.filter(function (a) { return a.roi !== null && a.roi < 1; });
+    var best = null;
+    M.attribution.forEach(function (a) {
+      if (a.roi !== null && a.spend > 0 && (!best || a.roi > best.roi)) best = a;
+    });
+    if (!low.length || !best || best.roi <= low[0].roi) return null;
+    var src = low[0]; // ROI 最低的渠道
+    var days = 60; // 演示口径 60 天；区间天数用于日预算预设
+    var realloc = round2(src.spend * 0.30);
+    var benefit = Math.round(realloc * (best.roi - src.roi) * marginRate(M));
+    var srcDaily = round2(src.spend * 0.7 / days);
+    var bestDaily = round2(best.spend / days + realloc / days);
+    var preset = { channelBudget: {} };
+    preset.channelBudget[src.channel] = srcDaily;
+    preset.channelBudget[best.channel] = bestDaily;
+    return {
+      id: 'budget-realloc',
+      disease: src.channel + ' ROI 低血症',
+      diagnosis: src.channel + ' ROI ' + src.roi.toFixed(2) + '，连续 7 天低于 1；最高效渠道 ' + best.channel + ' ROI ' + best.roi.toFixed(2),
+      prescription: '渠道预算重分配',
+      steps: [
+        src.channel + ' 预算缩减 30%（¥' + src.spend.toFixed(0) + ' → ¥' + (src.spend * 0.7).toFixed(0) + '）',
+        '等额追加至 ' + best.channel,
+        '7 天后复查两端 ROI',
+        best.channel + ' ROI 回落至 1.5 以下则停止加码'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: best.channel + ' 预算大幅增加存在边际衰减，注意分步加码',
+      priority: priorityOf(benefitTier(benefit), 0.8),
+      sandboxPreset: preset,
+      level: 'critical'
+    };
+  }
+
+  // 2. 催付 + 限时券（加购→下单流失 > 40%）
+  function cartPrescription(M) {
+    var cart = M.funnel.find(function (x) { return x.label === '加购'; });
+    var order = M.funnel.find(function (x) { return x.label === '下单'; });
+    if (!cart || !order) return null;
+    var loss = cart.count > 0 ? (cart.count - order.count) / cart.count : 0;
+    if (loss <= 0.40) return null;
+    var benefit = Math.round(cart.count * 0.10 * M.kpi.aov * marginRate(M));
+    return {
+      id: 'cart-recovery',
+      disease: '加购→下单流失症',
+      diagnosis: '加购→下单流失 ' + (loss * 100).toFixed(1) + '%（阈值 40%）',
+      prescription: '催付 + 限时优惠券',
+      steps: [
+        '下单未付订单 2 小时内短信催付',
+        '发放 ¥20 限时券（2 小时有效）',
+        '购物车 7 天未动商品再次触达',
+        '大促后 3 天内完成首轮催付'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '券成本计入利润，勿对已退款用户重复发放',
+      priority: priorityOf(benefitTier(benefit), 1.0),
+      sandboxPreset: { convBoost: { stage: 'cart-order', value: 0.10 } },
+      level: 'warning'
+    };
+  }
+
+  // 3. 提价或捆绑（赔本爆款：销量前 20% 且毛利率 < 0；收益公式见裁定 #12）
+  function raisePricePrescription(M) {
+    var topN = Math.max(1, Math.round(M.skus.length * 0.2));
+    var losers = M.skus.slice(0, topN).filter(function (s) { return s.margin < 0; });
+    if (!losers.length) return null;
+    var EPS = 1.5, P = 0.10;
+    var benefit = 0;
+    losers.forEach(function (s) {
+      var c = s.costRate !== undefined ? s.costRate : 0;
+      var perUnit = P * (1 - EPS * (1 - c) - EPS * P);
+      benefit += s.sales * s.price * perUnit;
+    });
+    benefit = Math.round(benefit);
+    return {
+      id: 'raise-price',
+      disease: '赔本爆款症',
+      diagnosis: losers.map(function (s) { return s.name + ' 毛利率 ' + (s.margin * 100).toFixed(1) + '%'; }).join('；'),
+      prescription: '提价或捆绑销售',
+      steps: [
+        '售价上调 10%，或捆绑高毛利商品组合销售',
+        '观察 7 天销量与毛利变化',
+        '销量下降超过 20% 则回退原价',
+        '同步测试新的组合定价'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '提价伤销量，弹性系数 ε=1.5 为估算值，需小步验证',
+      priority: priorityOf(benefitTier(benefit), 0.6),
+      sandboxPreset: { discount: -P },
+      level: 'critical'
+    };
+  }
+
+  // 4. 详情页优化（详情→加购低于类目基准，裁定 #3）
+  function detailPrescription(M) {
+    var detail = M.funnel.find(function (x) { return x.label === '商品详情'; });
+    var cart = M.funnel.find(function (x) { return x.label === '加购'; });
+    if (!detail || !cart) return null;
+    var conv = detail.count > 0 ? cart.count / detail.count : 0;
+    if (conv >= M.bench.detailToCart) return null;
+    var benefit = Math.round(detail.count * 0.05 * M.kpi.aov * marginRate(M));
+    return {
+      id: 'detail-optimize',
+      disease: '详情转化乏力症',
+      diagnosis: '详情→加购 ' + (conv * 100).toFixed(1) + '%（类目基准 ' + (M.bench.detailToCart * 100).toFixed(0) + '%）',
+      prescription: '详情页优化',
+      steps: [
+        '详情页主图与卖点重构',
+        '置顶好评与买家秀',
+        '客服响应提速至 30 秒内'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '改版存在波动期，A/B 测试后再全量',
+      priority: priorityOf(benefitTier(benefit), 0.7),
+      sandboxPreset: { convBoost: { stage: 'detail-cart', value: 0.05 } },
+      level: 'warning'
+    };
+  }
+
+  // 5. 质检与话术（退款率 > 类目阈值）
+  function qualityPrescription(M) {
+    if (M.kpi.refundRate <= M.bench.refundRate) return null;
+    var refundOrders = Math.round(M.kpi.paidOrders * M.kpi.refundRate);
+    var unitProfit = M.kpi.aov * marginRate(M);
+    var benefit = Math.round(refundOrders * 0.5 * unitProfit);
+    return {
+      id: 'quality-control',
+      disease: '高退款症',
+      diagnosis: '退款率 ' + (M.kpi.refundRate * 100).toFixed(1) + '%（类目阈值 ' + (M.bench.refundRate * 100).toFixed(0) + '%）',
+      prescription: '质检与售前话术',
+      steps: [
+        '抽检退款原因 TOP3',
+        '修正详情页尺码表与面料描述',
+        '售前沟通增加尺码确认话术'
+      ],
+      benefit: benefit,
+      benefitText: '+¥' + benefit.toLocaleString() + ' / 当前区间',
+      risk: '退款原因需先归因，避免盲目改描述',
+      priority: priorityOf(benefitTier(benefit), 0.9),
+      sandboxPreset: { refundReduction: 0.30 },
+      level: 'warning'
+    };
+  }
+
+  // 6. 下次大促剧本（复盘完成即生成：选品/预算节奏/预热节奏）
+  function playbookPrescription(M) {
+    var best = M.attribution.filter(function (a) { return a.roi !== null && a.spend > 0; })
+      .slice().sort(function (a, b) { return b.roi - a.roi; })[0] || null;
+    var goods = M.skus.slice(0, 5).map(function (s) { return s.name; }).join('、');
+    return {
+      id: 'promo-playbook',
+      disease: '大促综合复盘',
+      diagnosis: '复盘完成：渠道、商品、节奏建议如下',
+      prescription: '下次大促剧本',
+      steps: [
+        '选品以爆款与利润款为主（' + goods + '）',
+        best ? ('预算向高 ROI 渠道倾斜（' + best.channel + ' ROI ' + best.roi.toFixed(2) + '）') : '预算向高 ROI 渠道倾斜',
+        '提前 7 天预热蓄水，结合黄金投放时段'
+      ],
+      benefit: null,
+      benefitText: '结构性建议（选品 / 预算 / 节奏）',
+      risk: '需结合下次大促目标动态调整',
+      priority: priorityOf(1.5, 0.8),
+      sandboxPreset: null,
+      level: null
+    };
+  }
+
+  function detectPrescriptions(M) {
+    var list = [budgetPrescription(M), cartPrescription(M), raisePricePrescription(M),
+      detailPrescription(M), qualityPrescription(M), playbookPrescription(M)]
+      .filter(function (p) { return p !== null; });
+    list.sort(function (a, b) { return b.priority - a.priority; });
+    return list;
+  }
+
+  // ================= 诊断官话术（design.md §6.5：7 视图 × 3 条模板，1 主 + 2 备，数值动态填充） =================
+  function fmtMoney(n) { return '¥' + Math.round(n).toLocaleString(); }
+  function fmtPct(x, digits) { return (x * 100).toFixed(digits === undefined ? 1 : digits) + '%'; }
+
+  // phrases(M, P, S, view) → { main, backup[] }
+  //   M = metrics 输出；P = detectPrescriptions(M)；S = simulator 输出（沙盘视图用，缺省按基线）
+  //   view ∈ cockpit / attribution / products / waterfall / funnel / rx / sandbox
+  function phrases(M, P, S, view) {
+    var out = { main: '', backup: [] };
+    var alerts = detectAlerts(M);
+    var topAlert = alerts[0] || null;
+    var paid = M.attribution.filter(function (a) { return a.roi !== null && a.spend > 0; });
+    var worst = paid.slice().sort(function (a, b) { return a.roi - b.roi; })[0] || null;
+    var best = paid.slice().sort(function (a, b) { return b.roi - a.roi; })[0] || null;
+    var losers = M.skus.filter(function (s) { return s.margin < 0; });
+    var topLoser = losers[0] || null;
+    var cart = M.funnel.find(function (x) { return x.label === '加购'; });
+    var order = M.funnel.find(function (x) { return x.label === '下单'; });
+    var cartLoss = (cart && order && cart.count > 0) ? (cart.count - order.count) / cart.count : 0;
+    var w = M.waterfall;
+    var eatenPct = w.gmvm > 0 ? (w.discount + w.refund + w.spend) / w.gmvm : 0;
+    var biggest = [
+      { name: '折扣', v: w.discount }, { name: '退款', v: w.refund },
+      { name: '渠道费', v: w.spend }, { name: '商品成本', v: w.cost }
+    ].sort(function (a, b) { return b.v - a.v; })[0];
+    var totalBenefit = P.reduce(function (s, p) { return s + (p.benefit || 0); }, 0);
+
+    if (view === 'cockpit') {
+      out.main = topAlert
+        ? ('健康分 ' + M.health.score + ' 分，' + M.health.band + '。主要毛病：' + topAlert.title + '，点它我带你去。')
+        : ('健康分 ' + M.health.score + ' 分，' + M.health.band + '。' + M.health.comment);
+      out.backup = [
+        '整体转化率 ' + fmtPct(M.kpi.conversion, 2) + '，类目基准 ' + fmtPct(M.bench.conversion, 1) + '。',
+        '退款率 ' + fmtPct(M.kpi.refundRate) + '，类目阈值 ' + fmtPct(M.bench.refundRate, 0) + '，售后侧要留意。'
+      ];
+    } else if (view === 'attribution') {
+      out.main = worst
+        ? (worst.channel + ' 每花 1 块只回来 ' + worst.roi.toFixed(2) + ' 块，典型的赔钱买流量。')
+        : '渠道整体健康，没有 ROI 低于 1 的渠道。';
+      out.backup = [
+        best ? ('最划算的是 ' + best.channel + '，ROI ' + best.roi.toFixed(2) + '，预算可以往这里倾斜。') : '暂无高 ROI 渠道。',
+        '综合 ROI ' + M.kpi.roi.toFixed(2) + '，自然流量成交占比 ' + fmtPct(1 - paid.reduce(function (s, a) { return s + a.gmvm; }, 0) / Math.max(w.gmvm, 1)) + '。'
+      ];
+    } else if (view === 'products') {
+      out.main = topLoser
+        ? (topLoser.name + ' 卖得最火却亏 ' + fmtPct(topLoser.margin) + '，卖一单亏一单。')
+        : '商品毛利结构健康，没有赔本商品。';
+      out.backup = [
+        losers.length ? ('赔本爆款有 ' + losers.length + ' 个：' + losers.map(function (s) { return s.name; }).join('、') + '，提价或捆绑是解药。') : '继续关注毛利结构。',
+        (M.skus.length >= 3)
+          ? ('销量前三的商品贡献了 ' + fmtPct((M.skus[0].gmvm + M.skus[1].gmvm + M.skus[2].gmvm) / Math.max(w.gmvm, 1)) + ' 的 GMV。')
+          : ''
+      ];
+    } else if (view === 'waterfall') {
+      out.main = '你的 GMV 有 ' + fmtPct(eatenPct) + ' 被折扣、退款和渠道费吃掉了。';
+      out.backup = [
+        '虚假繁荣指数 ' + M.prosperity.index.toFixed(3) + '（真实利润 ÷ GMV）。',
+        biggest ? ('最大侵蚀项是' + biggest.name + '（' + fmtMoney(biggest.v) + '），值得优先处理。') : ''
+      ];
+    } else if (view === 'funnel') {
+      out.main = '有 ' + fmtPct(cartLoss) + ' 的人加了购物车却不付款，催付是最便宜的解药。';
+      out.backup = [
+        '最大的流失点在「加购→下单」，流失 ' + fmtPct(cartLoss) + '。',
+        '整体转化率 ' + fmtPct(M.kpi.conversion, 2) + '，类目基准 ' + fmtPct(M.bench.conversion, 1) + '。'
+      ];
+    } else if (view === 'rx') {
+      out.main = P.length
+        ? ('我开了 ' + P.length + ' 张处方，优先级最高的是「' + P[0].prescription + '」。')
+        : '暂时没有需要开的处方，保持现状即可。';
+      out.backup = [
+        totalBenefit > 0 ? ('预期收益合计 ' + fmtMoney(totalBenefit) + '，先从第一张开始执行。') : '处方收益按当前区间估算。',
+        '勾选处方可以带入沙盘推演，验证后再执行。'
+      ];
+    } else if (view === 'sandbox') {
+      var Sx = S || { projected: { deltaProfit: 0, gmvm: 0, roi: null, verdictText: '', breakEven: null } };
+      var p = Sx.projected;
+      out.main = p.breakEven
+        ? ('按这个方案，未来 30 天利润变化 ' + fmtMoney(p.deltaProfit) + '，距盈亏平衡点还有 ' + fmtPct(Math.max(0, p.breakEven.dStar - p.breakEven.current)) + ' 安全垫。')
+        : ('按这个方案，未来 30 天利润变化 ' + fmtMoney(p.deltaProfit) + '。');
+      out.backup = [
+        '预测 GMV ' + fmtMoney(p.gmvm) + '，ROI ' + (p.roi === null ? '—' : p.roi.toFixed(2)) + '。' + p.verdictText,
+        p.breakEven ? ('盈亏平衡点在折扣 ' + fmtPct(p.breakEven.dStar) + '，再降就开始亏钱。') : '当前折扣区间内未找到盈亏平衡点。'
+      ];
+    }
+    return out;
+  }
+
+  // ================= 漏斗卡点原因候选（design.md §5.4 + 裁定 #5：3 条候选，数据佐证优先） =================
+  // stageKey: visit-detail / detail-cart / cart-order / order-pay
+  function detectStageCauses(M, stageKey) {
+    var table = {
+      'visit-detail': ['落地页与广告不符', '首屏加载慢', '类目/人群不匹配'],
+      'detail-cart': ['详情页卖点不足', '差评在前', '价格高于竞品'],
+      'cart-order': ['无价格锚点/限时券缺失', '大促后涨价', '运费/凑单门槛'],
+      'order-pay': ['支付方式受限', '无催付机制', '售后/退款顾虑']
+    };
+    var raw = table[stageKey] || [];
+    var refundHigh = M.kpi.refundRate > M.bench.refundRate;
+    var list = raw.map(function (text, i) {
+      var priority = false;
+      if (stageKey === 'detail-cart' && i === 1 && refundHigh) priority = true;
+      if (stageKey === 'order-pay' && i === 2 && refundHigh) priority = true;
+      if (stageKey === 'cart-order' && i === 1 && M.promoActive) priority = true;
+      if (stageKey === 'visit-detail' && i === 0 && M.kpi.conversion < M.bench.conversion) priority = true;
+      return { text: text, priority: priority };
+    });
+    list.sort(function (a, b) { return (b.priority ? 1 : 0) - (a.priority ? 1 : 0); });
+    return list;
+  }
+
+  return { detectAlerts: detectAlerts, detectPrescriptions: detectPrescriptions, phrases: phrases, detectStageCauses: detectStageCauses };
+});
+
+
+/* ===== js/simulator.js ===== */
+// simulator.js — 沙盘模型（UMD 纯函数，design.md §7 公式链 + 裁定 #6/#8）
+// 基线 = 近 30 天外推；执行方案 = 预算重分配/转化假设/折扣(负值=提价)/客单价/复购/退款改善
+// 铁律：只接收 rawData 与参数，不得读取全局状态（architecture.md §1）
+(function (global, factory) {
+  if (typeof module !== 'undefined' && module.exports) { module.exports = factory(); }
+  else { global.Rx = global.Rx || {}; global.Rx.simulator = factory(); }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var EPS = 1.5;             // 价格弹性系数（§7 ⑤，集中配置）
+  var DECAY_THRESHOLD = 1.2; // 预算超历史 120% 部分边际衰减（§7 ①）
+  var DECAY_FACTOR = 0.7;
+  var DISCOUNT_MAX = 0.60;   // 折扣滑杆上限（裁定 #8：-15% ~ +60%）
+
+  var PAID_OK = { '已支付': true, '已退款': true };
+
+  function toDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmt(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function shift(s, n) { var d = toDate(s); d.setDate(d.getDate() + n); return fmt(d); }
+  function round2(x) { return Math.round(x * 100) / 100; }
+  function sum(obj) { var s = 0; for (var k in obj) s += obj[k]; return s; }
+
+  // 取近 N 天窗口（基线外推口径：近 30 天）
+  function windowData(rawData, days) {
+    var end = rawData.span.end;
+    var start = shift(end, -(days - 1));
+    var orders = rawData.orders.filter(function (o) { return o.date >= start && o.date <= end; });
+    var traffic = rawData.traffic.filter(function (t) { return t.date >= start && t.date <= end; });
+    return { orders: orders, traffic: traffic, start: start, end: end };
+  }
+
+  function compute(rawData, params) {
+    params = params || {};
+    var W = windowData(rawData, 30);
+    var costMap = {};
+    rawData.products.forEach(function (p) { costMap[p.sku] = p.cost; });
+
+    // ---- 基线指标（近 30 天实测） ----
+    var gmvm0 = 0, disc0 = 0, coup0 = 0, refund0 = 0, cost0 = 0, paidCnt0 = 0;
+    W.orders.forEach(function (o) {
+      if (!PAID_OK[o.status]) return;
+      gmvm0 += o.paid; disc0 += o.discount; coup0 += o.coupon; refund0 += o.refund;
+      cost0 += costMap[o.sku] * o.qty; paidCnt0++;
+    });
+    var visitors0 = 0, spendByCh = {}, visByCh = {};
+    W.traffic.forEach(function (t) {
+      visitors0 += t.visitors;
+      spendByCh[t.channel] = (spendByCh[t.channel] || 0) + t.spend;
+      visByCh[t.channel] = (visByCh[t.channel] || 0) + t.visitors;
+    });
+    var spend0 = sum(spendByCh);
+    var conv0 = visitors0 > 0 ? paidCnt0 / visitors0 : 0;
+    var aov0 = paidCnt0 > 0 ? gmvm0 / paidCnt0 : 0;
+    var refundCnt0 = W.orders.filter(function (o) { return o.status === '已退款'; }).length;
+    var r0 = paidCnt0 > 0 ? refundCnt0 / paidCnt0 : 0;
+    var profit0 = gmvm0 - disc0 - coup0 - refund0 - cost0 - spend0;
+    // 有效毛利率 m0：按 §7 ④ 校准，使基线参数（d=0）下公式输出 = 实测利润（代数精确）
+    var m0 = (gmvm0 * (1 - r0)) > 0 ? (gmvm0 - disc0 - coup0 - refund0 - cost0) / (gmvm0 * (1 - r0)) : 0;
+
+    var baseline = {
+      gmvm: round2(gmvm0),
+      profit: round2(profit0),
+      roi: spend0 > 0 ? round2(gmvm0 / spend0 * 100) / 100 : null,
+      spend: round2(spend0)
+    };
+
+    // ---- 基线 30 天日序列（不执行曲线 = 近 30 天实测日值） ----
+    var dateSet = {};
+    W.orders.forEach(function (o) { dateSet[o.date] = true; });
+    W.traffic.forEach(function (t) { dateSet[t.date] = true; });
+    var dates = Object.keys(dateSet).sort();
+    var baselineDaily = dates.map(function (date) {
+      var g = 0, dc = 0, cp = 0, rf = 0, cs = 0, sp = 0;
+      W.orders.forEach(function (o) {
+        if (o.date !== date || !PAID_OK[o.status]) return;
+        g += o.paid; dc += o.discount; cp += o.coupon; rf += o.refund; cs += costMap[o.sku] * o.qty;
+      });
+      W.traffic.forEach(function (t) { if (t.date === date) sp += t.spend; });
+      return { date: date, gmvm: round2(g), profit: round2(g - dc - cp - rf - cs - sp) };
+    });
+
+    // ---- 执行方案（§7 公式链） ----
+    var cb = params.channelBudget || {};   // 日预算（元/日），未列出的渠道沿用历史
+    var delta = (params.convBoost && params.convBoost.value) ? params.convBoost.value : 0;
+    var d = (typeof params.discount === 'number') ? params.discount : 0;
+    var aovDelta = params.aovDelta || 0;
+    var repurchase = params.repurchase || 0;
+    var refundRed = params.refundReduction || 0;
+
+    // ① 渠道访客：F_i = 预算×每元访客；超历史 120% 部分打 7 折；零花费渠道（自然）流量固定
+    var F = 0, Btotal = 0;
+    Object.keys(spendByCh).forEach(function (ch) {
+      var B0 = spendByCh[ch];
+      var B = (ch in cb) ? cb[ch] * 30 : B0;
+      Btotal += B;
+      if (B0 <= 0) { F += (visByCh[ch] || 0); return; }
+      var e = (visByCh[ch] || 0) / B0;
+      var eff = Math.min(B, B0 * DECAY_THRESHOLD) + Math.max(0, B - B0 * DECAY_THRESHOLD) * DECAY_FACTOR;
+      F += eff * e;
+    });
+    // ②③⑤ GMV = ΣF×C×客单价×(1+δ客单)(1+复购)×(1+εd)
+    var C = conv0 * (1 + delta);
+    var K = F * C * aov0 * (1 + aovDelta) * (1 + repurchase);
+    var gmvm = K * (1 + EPS * d);
+    // ④ 利润 = GMV×(1−退款率×(1−δ退款))×(m0−d) − Σ预算
+    var rEff = r0 * (1 - refundRed);
+    var profit = gmvm * (1 - rEff) * (m0 - d) - Btotal;
+
+    // ⑥ 盈亏平衡点：仅 d≥0 求解 利润(d)=0（裁定 #6 利润归零定义；负值提价不求解）
+    var breakEven = null;
+    if (d >= 0) {
+      var beta = Btotal / (K * (1 - rEff));
+      var discr = (EPS * m0 - 1) * (EPS * m0 - 1) + 4 * EPS * (m0 - beta);
+      if (discr >= 0) {
+        var dStar = ((EPS * m0 - 1) + Math.sqrt(discr)) / (2 * EPS);
+        if (dStar > 0 && dStar <= DISCOUNT_MAX) {
+          breakEven = {
+            dStar: round2(dStar),
+            current: d,
+            label: d < dStar
+              ? ('再降 ' + round2((dStar - d) * 100) + '% 开始亏钱')
+              : ('已进入亏损区（当前折扣 ' + round2(d * 100) + '%）')
+          };
+        }
+      }
+    }
+
+    var deltaProfit = profit - profit0;
+    var verdict = deltaProfit > profit0 * 0.2 ? 'strong' : (deltaProfit >= 0 ? 'try' : 'no');
+    var verdictText = {
+      strong: '强烈推荐：该方案可使未来 30 天利润明显提升',
+      try: '值得一试：方案利润不低于现状，可小步验证',
+      no: '不建议：方案安全边际不足，利润低于现状'
+    }[verdict];
+
+    // 执行曲线 = 基线日序列按总量缩放（简化可视化模型）
+    var ratio = gmvm0 > 0 ? gmvm / gmvm0 : 1;
+    var dailySpendDelta = (Btotal - spend0) / 30;
+    var daily = baselineDaily.map(function (x) {
+      return {
+        date: x.date,
+        gmvm: round2(x.gmvm * ratio),
+        profit: round2(x.profit * ratio - dailySpendDelta)
+      };
+    });
+
+    return {
+      baseline: { gmvm: baseline.gmvm, profit: baseline.profit, roi: baseline.roi, spend: baseline.spend, daily: baselineDaily },
+      projected: {
+        gmvm: round2(gmvm),
+        profit: round2(profit),
+        roi: Btotal > 0 ? round2(gmvm / Btotal * 100) / 100 : null,
+        spend: round2(Btotal),
+        deltaProfit: round2(deltaProfit),
+        breakEven: breakEven,
+        verdict: verdict,
+        verdictText: verdictText,
+        daily: daily
+      }
+    };
+  }
+
+  return { compute: compute, EPS: EPS, DECAY_THRESHOLD: DECAY_THRESHOLD, DECAY_FACTOR: DECAY_FACTOR, DISCOUNT_MAX: DISCOUNT_MAX };
+});
+
+
+/* ===== js/charts.js ===== */
+// charts.js — 图表封装层（ECharts；仅浏览器运行，check.mjs 不 require 本文件）
+// 铁律：本文件不含任何裸色值——一切颜色经 cssVar() 读 tokens.css（design.md §3.1 唯一颜色来源，白名单扫描兜底）
+// 标记规格遵循 design.md §3.4 与 §8 合规表：柱 ≤24px 数据端 4px 圆角 / 线 2px / 点 ≥8px 面色描环 / 面积 10% / hairline 网格 / ≥2 系列必有图例
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+
+  // 注意：tokens 定义在 body[data-theme] 上（CSS 变量只向下继承），必须从 body 读取；
+  // 从 document.documentElement 读取会返回空串 → ECharts 回退默认黑字/白底（已踩坑）
+  function cssVar(name) {
+    return getComputedStyle(document.body).getPropertyValue(name).trim();
+  }
+  function seriesColor(i) { return cssVar('--series-' + (i + 1)); }
+  function ordinalColor(i) { return cssVar('--ordinal-' + (i + 1)); }
+
+  var THEME = 'rx-dark';
+  function registerTheme() {
+    var colors = [];
+    for (var i = 0; i < 8; i++) colors.push(seriesColor(i));
+    echarts.registerTheme(THEME, {
+      backgroundColor: 'transparent',
+      color: colors,
+      textStyle: { color: cssVar('--text-mid'), fontSize: 12, fontFamily: cssVar('--font-stack') }
+    });
+  }
+
+  // 通用 tooltip（§3.4：深底、1px 描边、12px 圆角、12px 字）
+  function tooltip() {
+    return {
+      trigger: 'axis',
+      backgroundColor: cssVar('--tooltip-bg'),
+      borderColor: cssVar('--tooltip-border'),
+      borderWidth: 1,
+      borderRadius: 12,
+      padding: [8, 12],
+      textStyle: { color: cssVar('--text-hi'), fontSize: 12 }
+    };
+  }
+
+  // 通用轴（hairline 1px 实线；类目轴不画纵向网格）
+  function axis(isCategory) {
+    return {
+      axisLine: { lineStyle: { color: cssVar('--text-low'), width: 1 } },
+      axisTick: { show: false },
+      axisLabel: { color: cssVar('--text-low'), fontSize: 11 },
+      splitLine: { show: !isCategory, lineStyle: { color: cssVar('--grid'), width: 1 } },
+      splitArea: { show: false }
+    };
+  }
+
+  // 线系列：2px 圆头 + ≥8px 圆点 + 2px 面色描环；可选 10% 面积 wash
+  function lineStyle(withArea) {
+    var s = {
+      type: 'line',
+      smooth: false,
+      symbol: 'circle',
+      symbolSize: 8,
+      showSymbol: false,
+      lineStyle: { width: 2 },
+      itemStyle: { borderColor: cssVar('--bg-card'), borderWidth: 2 },
+      emphasis: { focus: 'series' }
+    };
+    if (withArea) s.areaStyle = { opacity: 0.1 };
+    return s;
+  }
+
+  // 柱系列：≤24px 粗、数据端 4px 圆角、基线端直角（horizontal=true 时数据端在右）
+  function barStyle(horizontal) {
+    return {
+      type: 'bar',
+      barMaxWidth: 24,
+      barGap: '20%',
+      itemStyle: { borderRadius: horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0] }
+    };
+  }
+
+  // 图例（≥2 系列时由调用方加入；单系列不得加图例框）
+  function legend() {
+    return {
+      top: 0, right: 0,
+      icon: 'circle', itemWidth: 8, itemHeight: 8,
+      textStyle: { color: cssVar('--text-mid'), fontSize: 12 }
+    };
+  }
+
+  // 通用图表组件：option 变化 → setOption(notMerge)；卸载销毁实例（防泄漏）
+  function createChartComponent(name) {
+    return {
+      name: name || 'rx-chart',
+      template: '<div class="rx-chart" :style="{height:height}"></div>',
+      props: {
+        option: { type: Object, required: true },
+        height: { type: String, default: '320px' }
+      },
+      data: function () { return { chart: null }; },
+      mounted: function () {
+        if (typeof echarts === 'undefined') return;
+        registerTheme();
+        this.chart = echarts.init(this.$el, THEME);
+        this.chart.setOption(this.option, { notMerge: true });
+        window.addEventListener('resize', this.onResize);
+      },
+      watch: {
+        option: {
+          deep: true,
+          handler: function (v) {
+            if (this.chart && v) this.chart.setOption(v, { notMerge: true });
+          }
+        }
+      },
+      methods: {
+        onResize: function () { if (this.chart) this.chart.resize(); }
+      },
+      beforeUnmount: function () {
+        window.removeEventListener('resize', this.onResize);
+        if (this.chart) { this.chart.dispose(); this.chart = null; }
+      }
+    };
+  }
+
+  Rx.charts = {
+    cssVar: cssVar,
+    seriesColor: seriesColor,
+    ordinalColor: ordinalColor,
+    THEME: THEME,
+    registerTheme: registerTheme,
+    tooltip: tooltip,
+    axis: axis,
+    lineStyle: lineStyle,
+    barStyle: barStyle,
+    legend: legend,
+    createChartComponent: createChartComponent
+  };
+})();
+
+
+/* ===== js/views/cockpit.js ===== */
+// js/views/cockpit.js — 驾驶舱视图（design.md §4.1）
+// 注册 Rx.views.cockpit；颜色一律经 Rx.charts.cssVar；应用 implementation.md §2 预留手法
+// （KPI 卡渐变追踪悬停 / hero 健康分数字入场滚动 / 主卡顶部渐变高光）
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  Rx.views = Rx.views || {};
+  var V = Rx.charts.cssVar;
+
+  // ---- 视图局部工具（区间算术与格式化；指标公式一律走 metrics 纯函数） ----
+  function toDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmt(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function shiftStr(s, n) { var d = toDate(s); d.setDate(d.getDate() + n); return fmt(d); }
+  function daysBetween(a, b) { return Math.round((toDate(b) - toDate(a)) / 86400000) + 1; }
+  function prevRanges(ranges) {
+    var total = 0;
+    ranges.forEach(function (r) { total += daysBetween(r[0], r[1]); });
+    return ranges.map(function (r) { return [shiftStr(r[0], -total), shiftStr(r[1], -total)]; });
+  }
+  function fmtMoney(n) { return '¥' + Math.round(n).toLocaleString(); }
+  function fmtPct(x, d) { return (x * 100).toFixed(d === undefined ? 1 : d) + '%'; }
+  function deltaClass(d) { return d >= 0.005 ? 'up-good' : (d <= -0.005 ? 'down-bad' : 'flat'); }
+  function deltaText(d) { return (d >= 0 ? '↑ ' : '↓ ') + fmtPct(Math.abs(d)); }
+
+  // 健康分环：状态色进度弧 + 弱化轨道；分数与档位由 HTML 覆盖层展示（数字滚动）
+  function gaugeOption(health) {
+    var color = health.bandStatus ? V('--status-' + health.bandStatus) : V('--accent');
+    return {
+      series: [{
+        type: 'gauge',
+        startAngle: 210, endAngle: -30, radius: '94%', center: ['50%', '55%'],
+        min: 0, max: 100,
+        axisLine: { lineStyle: { width: 12, color: [[health.score / 100, color], [1, V('--grid')]] } },
+        pointer: { show: false },
+        axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
+        detail: { show: false }, title: { show: false }
+      }]
+    };
+  }
+
+  // KPI 迷你 sparkline：弱化灰细线 + 末端品牌青圆点（§3.5 规格）
+  function sparkOption(values) {
+    var cleaned = values.filter(function (v) { return v !== null && v !== undefined; });
+    return {
+      grid: { left: 0, right: 0, top: 2, bottom: 0 },
+      xAxis: { type: 'category', show: false, boundaryGap: false, data: cleaned.map(function (v, i) { return i; }) },
+      yAxis: { type: 'value', show: false, scale: true },
+      series: [Object.assign(Rx.charts.lineStyle(false), {
+        symbol: 'none',
+        lineStyle: { width: 1.5 },
+        color: V('--text-low'),
+        data: cleaned,
+        markPoint: {
+          symbol: 'circle', symbolSize: 5,
+          itemStyle: { color: V('--accent'), borderColor: V('--bg-card'), borderWidth: 1.5 },
+          data: [{ coord: [cleaned.length - 1, cleaned[cleaned.length - 1]] }]
+        }
+      })]
+    };
+  }
+
+  // 趋势面板：单系列面积 + 大促期 band（band 标签只在上方面板显示）
+  function trendOption(rows, name, showBand) {
+    return {
+      tooltip: Rx.charts.tooltip(),
+      grid: { left: 8, right: 16, top: 8, bottom: 2, containLabel: true },
+      xAxis: Object.assign(Rx.charts.axis(true), {
+        type: 'category', boundaryGap: false,
+        data: rows.map(function (r) { return r.date.slice(5); })
+      }),
+      yAxis: Object.assign(Rx.charts.axis(false), { type: 'value', scale: true, axisLabel: { show: false } }),
+      series: [Object.assign(Rx.charts.lineStyle(true), {
+        name: name,
+        color: V('--series-1'),
+        symbol: 'none',
+        data: rows.map(function (r) { return r.value; }),
+        markArea: {
+          silent: true,
+          itemStyle: { color: V('--border') },
+          label: { show: showBand, position: 'insideTop', color: V('--text-low'), fontSize: 11 },
+          data: showBand ? [[{ name: '大促期', xAxis: '06-01' }, { xAxis: '06-20' }]] : []
+        }
+      })]
+    };
+  }
+
+  Rx.views.cockpit = {
+    template: `
+      <div class="cockpit">
+        <div class="cockpit-grid">
+          <section class="card card-accent hero-card">
+            <div class="card-hd"><h3 class="card-title">经营健康分</h3><span class="card-sub">五项加权</span></div>
+            <div class="hero-ring">
+              <rx-chart :option="gaugeOption" height="190px"></rx-chart>
+              <div class="hero-center">
+                <div class="hero-score text-grad">{{ displayScore }}</div>
+                <span class="status-tag" :class="'st-' + (health.bandStatus || 'warning')">{{ bandIcon }} {{ health.band }}</span>
+              </div>
+            </div>
+            <p class="hero-comment">{{ health.comment }}</p>
+          </section>
+          <section class="kpi-wrap">
+            <div v-for="k in kpiList" :key="k.key" class="kpi-card card" @mousemove="onKpiMove" @mouseleave="onKpiLeave">
+              <span class="kpi-label">{{ k.label }}</span>
+              <span class="kpi-value">{{ k.value }}</span>
+              <span class="kpi-delta" :class="k.cls">{{ k.deltaText }}</span>
+              <rx-chart :option="k.sparkOption" height="32px"></rx-chart>
+            </div>
+          </section>
+          <section class="card card-accent trend-card">
+            <div class="card-hd"><h3 class="card-title">销售趋势</h3><span class="card-sub">GMV 与利润 · 大促期高亮</span></div>
+            <rx-chart :option="gmvTrend" height="150px"></rx-chart>
+            <rx-chart :option="profitTrend" height="130px"></rx-chart>
+          </section>
+          <section class="card alerts-card">
+            <div class="card-hd"><h3 class="card-title">预警列表</h3><span class="card-sub">按严重度排序</span></div>
+            <div class="alert-list">
+              <div v-for="a in alerts" :key="a.id + (a.channel || '')" class="alert-item" @click="onAlert(a)">
+                <span class="status-dot breathe" :class="'st-' + a.level"></span>
+                <div class="alert-body">
+                  <div class="alert-title">{{ a.title }}{{ a.channel ? ' · ' + a.channel : '' }}</div>
+                  <div class="alert-meta">{{ a.current }} / {{ a.threshold }}</div>
+                </div>
+                <span class="alert-date">{{ a.triggerDate ? a.triggerDate.slice(5) : '' }}</span>
+              </div>
+              <p v-if="!alerts.length" class="alert-empty">当前区间无预警</p>
+            </div>
+          </section>
+          <section class="card roi-card">
+            <div class="card-hd"><h3 class="card-title">渠道 ROI 一览</h3><span class="card-sub">ROI=1 为盈亏基线</span></div>
+            <rx-chart :option="roiBar" height="210px"></rx-chart>
+          </section>
+        </div>
+      </div>`,
+    data: function () { return { displayScore: 0 }; },
+    computed: {
+      cur: function () { return Rx.metricsCurrent.value; },
+      prev: function () {
+        return Rx.metrics.compute(Rx.store.rawData, { ranges: prevRanges(Rx.store.timeRange.ranges) });
+      },
+      health: function () { return this.cur.health; },
+      alerts: function () { return Rx.alertsCurrent.value; },
+      trendRows: function () { return this.cur.dailySeries; },
+      gaugeOption: function () { return gaugeOption(this.health); },
+      gmvTrend: function () {
+        return trendOption(this.trendRows.map(function (r) { return { date: r.date, value: r.gmvm }; }), 'GMV', true);
+      },
+      profitTrend: function () {
+        return trendOption(this.trendRows.map(function (r) { return { date: r.date, value: r.profit }; }), '利润', false);
+      },
+      kpiList: function () {
+        var cur = this.cur, prev = this.prev, ds = this.trendRows;
+        function delta(a, b) { return b ? (a - b) / b : 0; }
+        function item(key, label, value, d, spark) {
+          return {
+            key: key, label: label, value: value,
+            cls: deltaClass(d), deltaText: deltaText(d),
+            sparkOption: sparkOption(spark)
+          };
+        }
+        return [
+          item('gmvm', 'GMV', fmtMoney(cur.kpi.gmvm), delta(cur.kpi.gmvm, prev.kpi.gmvm), ds.map(function (r) { return r.gmvm; })),
+          item('conv', '转化率', fmtPct(cur.kpi.conversion, 2), delta(cur.kpi.conversion, prev.kpi.conversion), ds.map(function (r) { return Math.round(r.conv * 1000) / 10; })),
+          item('roi', '综合ROI', cur.kpi.roi === null ? '—' : cur.kpi.roi.toFixed(2), prev.kpi.roi ? delta(cur.kpi.roi, prev.kpi.roi) : 0, ds.map(function (r) { return r.roi === null ? null : Math.round(r.roi * 100) / 100; })),
+          item('aov', '客单价', fmtMoney(cur.kpi.aov), delta(cur.kpi.aov, prev.kpi.aov), ds.map(function (r) { return r.aov; }))
+        ];
+      },
+      roiBar: function () {
+        var att = this.cur.attribution.filter(function (a) { return a.roi !== null; });
+        return {
+          tooltip: Rx.charts.tooltip(),
+          grid: { left: 8, right: 56, top: 28, bottom: 8, containLabel: true },
+          xAxis: Object.assign(Rx.charts.axis(false), { type: 'value', name: 'ROI' }),
+          yAxis: Object.assign(Rx.charts.axis(true), { type: 'category', data: att.map(function (a) { return a.channel; }) }),
+          series: [Object.assign(Rx.charts.barStyle(true), {
+            data: att.map(function (a) {
+              return {
+                value: Math.round(a.roi * 100) / 100,
+                itemStyle: { color: a.roi >= 1 ? V('--diverge-blue') : V('--diverge-red') }
+              };
+            }),
+            label: { show: true, position: 'right', color: V('--text-hi'), fontSize: 12 },
+            markLine: {
+              silent: true, symbol: 'none',
+              lineStyle: { color: V('--text-low'), width: 1 },
+              label: {
+                position: 'end', distance: 12, formatter: 'ROI=1',
+                color: V('--text-hi'), fontSize: 11,
+                backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1,
+                borderRadius: 4, padding: [2, 6]
+              },
+              data: [{ xAxis: 1 }]
+            }
+          })]
+        };
+      },
+      bandIcon: function () {
+        return { good: '✅', warning: '⚠️', critical: '🚨' }[this.health.bandStatus] || 'ℹ️';
+      }
+    },
+    watch: {
+      'health.score': {
+        immediate: true,
+        handler: function (v) { this.animateScore(v); }
+      }
+    },
+    methods: {
+      // hero 数字入场滚动（--dur-kpi 600ms；尊重 reduced-motion）
+      animateScore: function (target) {
+        var self = this;
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) { this.displayScore = target; return; }
+        var start = this.displayScore;
+        var t0 = null;
+        function step(ts) {
+          if (t0 === null) t0 = ts;
+          var p = Math.min(1, (ts - t0) / 600);
+          self.displayScore = Math.round((start + (target - start) * p) * 10) / 10;
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      },
+      // MagicCard 渐变追踪悬停 + 3D 倾斜：鼠标位置写入 CSS 变量（光斑跟随 / 透视倾角）
+      onKpiMove: function (e) {
+        var rect = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+        e.currentTarget.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+        var px = (e.clientX - rect.left) / rect.width - 0.5;
+        var py = (e.clientY - rect.top) / rect.height - 0.5;
+        e.currentTarget.style.setProperty('--rx', (py * -4).toFixed(2) + 'deg');
+        e.currentTarget.style.setProperty('--ry', (px * 5).toFixed(2) + 'deg');
+      },
+      onKpiLeave: function (e) {
+        e.currentTarget.style.setProperty('--rx', '0deg');
+        e.currentTarget.style.setProperty('--ry', '0deg');
+      },
+      // 预警点击下钻：跳转对应视图（复盘中心带二级 Tab）
+      onAlert: function (a) {
+        if (a.targetView === 'review' && a.targetTab) Rx.storeActions.setReviewTab(a.targetTab);
+        Rx.storeActions.setView(a.targetView);
+      }
+    }
+  };
+})();
+
+
+/* ===== js/views/review.js ===== */
+// js/views/review.js — 复盘中心视图（design.md §4.2）
+// 战报速览条（固定大促 vs 日常，不受全局时间筛选影响）+ 二级 Tab：渠道归因 / 商品爆发力 / 利润穿透
+// 颜色一律经 Rx.charts.cssVar；指标公式一律走 metrics 纯函数
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  Rx.views = Rx.views || {};
+  var V = Rx.charts.cssVar;
+
+  function fmtMoney(n) { return '¥' + Math.round(n).toLocaleString(); }
+  function fmtPct(x, d) { return (x * 100).toFixed(d === undefined ? 1 : d) + '%'; }
+  function rounded(x) { return Math.round(x * 100) / 100; }
+
+  // ---- Tab A 渠道归因：花费-ROI 散点（单色 + 渠道名直接标签 + 象限弱化底带 + 双参考线） ----
+  function attrScatterOption(att) {
+    var pts = att.filter(function (a) { return a.roi !== null; });
+    var maxSpend = Math.max.apply(null, pts.map(function (p) { return p.spend; }));
+    var xMax = maxSpend * 1.12;
+    var maxRoi = Math.max.apply(null, pts.map(function (p) { return p.roi; }));
+    var yMax = Math.max(3.2, maxRoi * 1.15);
+    var spends = pts.map(function (p) { return p.spend; }).sort(function (a, b) { return a - b; });
+    var med = spends[Math.floor(spends.length / 2)];
+    return {
+      tooltip: Object.assign(Rx.charts.tooltip(), { trigger: 'item' }),
+      grid: { left: 8, right: 24, top: 26, bottom: 8, containLabel: true },
+      xAxis: Object.assign(Rx.charts.axis(false), { type: 'value', name: '花费', max: xMax }),
+      yAxis: Object.assign(Rx.charts.axis(false), { type: 'value', name: 'ROI', min: 0, max: yMax }),
+      series: [{
+        type: 'scatter',
+        symbolSize: 12,
+        itemStyle: { color: V('--accent'), borderColor: V('--bg-card'), borderWidth: 2 },
+        emphasis: { scale: 1.6 },
+        data: pts.map(function (p) {
+          return { name: p.channel, value: [rounded(p.spend), rounded(p.roi)] };
+        }),
+        label: {
+          show: true, position: 'right', distance: 6,
+          formatter: function (p) {
+            return p.value[1] < 1 ? '{n|' + p.name + '} {w|⚠}' : '{n|' + p.name + '}';
+          },
+          rich: {
+            n: { color: V('--text-hi'), fontSize: 12 },
+            w: { color: V('--status-critical'), fontSize: 12 }
+          }
+        },
+        markLine: {
+          silent: true, symbol: 'none',
+          lineStyle: { color: V('--text-low'), width: 1 },
+          label: { show: false },
+          data: [{ yAxis: 1 }, { xAxis: med }]
+        },
+        markArea: {
+          silent: true,
+          itemStyle: { color: V('--border') },
+          label: { color: V('--text-low'), fontSize: 11, position: 'insideTopLeft' },
+          data: [
+            [{ name: '潜力渠道', xAxis: 0, yAxis: 1 }, { xAxis: med, yAxis: yMax }],
+            [{ name: '明星渠道', xAxis: med, yAxis: 1 }, { xAxis: xMax, yAxis: yMax }],
+            [{ name: '鸡肋渠道', xAxis: 0, yAxis: 0 }, { xAxis: med, yAxis: 1 }],
+            [{ name: '赔钱渠道', xAxis: med, yAxis: 0 }, { xAxis: xMax, yAxis: 1 }]
+          ]
+        }
+      }]
+    };
+  }
+
+  // ---- Tab B 商品爆发力：四象限气泡（发散色=毛利率、大小=销量、极端点标签） ----
+  function productBubbleOption(skus) {
+    var maxSales = Math.max.apply(null, skus.map(function (s) { return s.sales; }));
+    var withGrowth = skus.filter(function (s) { return s.growth !== null; });
+    var growthMax = Math.max.apply(null, withGrowth.map(function (s) { return s.growth; }));
+    var topProfitSku = skus.slice().filter(function (s) { return s.margin > 0; })
+      .sort(function (a, b) { return b.margin - a.margin; })[0] || null;
+    var lossNames = {};
+    skus.forEach(function (s) { if (s.margin < 0) lossNames[s.sku] = true; });
+    return {
+      tooltip: Object.assign(Rx.charts.tooltip(), {
+        trigger: 'item',
+        formatter: function (p) {
+          var s = skus.find(function (x) { return x.name === p.name; });
+          if (!s) return p.name;
+          return p.name + '<br>销量 ' + s.sales + '｜毛利率 ' + fmtPct(s.margin) + '｜增速 ' + (s.growth === null ? '—' : fmtPct(s.growth, 0));
+        }
+      }),
+      grid: { left: 8, right: 24, top: 16, bottom: 8, containLabel: true },
+      xAxis: Object.assign(Rx.charts.axis(false), { type: 'value', name: '大促销量增速', min: 0, max: growthMax * 1.15 }),
+      yAxis: Object.assign(Rx.charts.axis(false), { type: 'value', name: '毛利率', axisLabel: { formatter: function (v) { return Math.round(v * 100) + '%'; } } }),
+      series: [{
+        type: 'scatter',
+        symbolSize: function (val) { return 6 + Math.round(val[2] / maxSales * 36); },
+        itemStyle: { borderColor: V('--bg-card'), borderWidth: 2 },
+        emphasis: { scale: 1.4 },
+        data: skus.map(function (s) {
+          var color = s.margin < 0 ? V('--diverge-red') : (s.margin < 0.05 ? V('--diverge-mid') : V('--diverge-blue'));
+          return {
+            name: s.name,
+            value: [s.growth === null ? 0 : rounded(s.growth), rounded(s.margin), s.sales],
+            itemStyle: { color: color }
+          };
+        }),
+        label: {
+          show: true, position: 'right', distance: 6, fontSize: 11,
+          color: V('--text-mid'),
+          formatter: function (p) {
+            var name = p.name.split(' ')[0];
+            if (lossNames[name] || (topProfitSku && topProfitSku.name === p.name)) {
+              return p.name;
+            }
+            return '';
+          }
+        },
+        markLine: {
+          silent: true, symbol: 'none',
+          lineStyle: { color: V('--text-low'), width: 1 },
+          label: { color: V('--text-low'), fontSize: 11 },
+          data: [{ yAxis: 0, name: '毛利率 0%' }]
+        }
+      }]
+    };
+  }
+
+  // ---- Tab C 利润穿透：瀑布图（GMV 强调 / 扣除项弱化灰 / 真实利润按正负着色）+ 指数 meter ----
+  function waterfallOption(w) {
+    var items = [
+      { name: 'GMV', value: w.gmvm, kind: 'head' },
+      { name: '折扣', value: -w.discount },
+      { name: '券', value: -w.coupon },
+      { name: '退款', value: -w.refund },
+      { name: '渠道费', value: -w.spend },
+      { name: '成本', value: -w.cost },
+      { name: '真实利润', value: w.profit, kind: 'tail' }
+    ];
+    var maxDed = items.slice(1, 6).slice().sort(function (a, b) { return Math.abs(b.value) - Math.abs(a.value); })[0];
+    var cum = 0;
+    var base = [], main = [];
+    items.forEach(function (it) {
+      var v = it.value;
+      // 官方瀑布模式：透明底座存累计起点（负数段从下降后的位置起），主系列存纯增量
+      // 收尾柱（真实利润）为最终结果柱：从 0 基线起，不从上一段顶端叠
+      base.push(it.kind === 'tail' ? 0 : cum + (v < 0 ? v : 0));
+      var color = it.kind === 'head' ? V('--accent')
+        : it.kind === 'tail' ? (v >= 0 ? V('--accent') : V('--status-critical'))
+        : V('--text-low');
+      var showLabel = it.kind === 'head' || it.kind === 'tail' || it === maxDed;
+      main.push({
+        name: it.name, value: v,
+        itemStyle: { color: color, borderRadius: [4, 4, 0, 0] },
+        label: showLabel ? {
+          show: true, position: 'top',
+          color: V('--text-hi'), fontSize: 12,
+          formatter: function (p) { return it.name + ' ' + fmtMoney(Math.abs(it.value)); }
+        } : { show: false }
+      });
+      cum += v;
+    });
+    return {
+      tooltip: Object.assign(Rx.charts.tooltip(), { trigger: 'item' }),
+      grid: { left: 8, right: 16, top: 34, bottom: 8, containLabel: true },
+      xAxis: Object.assign(Rx.charts.axis(true), { type: 'category', data: items.map(function (it) { return it.name; }) }),
+      yAxis: Object.assign(Rx.charts.axis(false), { type: 'value', axisLabel: { formatter: function (v) { return Math.round(v / 10000) + '万'; } } }),
+      series: [
+        { type: 'bar', stack: 'wf', itemStyle: { color: 'transparent' }, data: base, tooltip: { show: false }, silent: true },
+        { type: 'bar', stack: 'wf', barMaxWidth: 40, data: main }
+      ]
+    };
+  }
+
+  Rx.views.review = {
+    template: `
+      <div class="review">
+        <div class="report-strip">
+          <div class="strip-item" v-for="s in strip" :key="s.label">
+            <div class="strip-label">{{ s.label }}</div>
+            <div class="strip-pair">
+              <div><span class="strip-tag tag">大促期</span><span class="strip-value">{{ s.promo }}</span></div>
+              <div><span class="strip-tag tag">日常(日均×{{ s.dailyDays }})</span><span class="strip-value">{{ s.daily }}</span></div>
+            </div>
+            <span class="strip-badge" :class="s.badgeCls">{{ s.badge }}</span>
+          </div>
+        </div>
+
+        <div class="review-head">
+          <div class="segmented">
+            <button class="seg-item" :class="{active: store.reviewTab === 'attribution'}" @click="storeActions.setReviewTab('attribution')">渠道归因 ⭐</button>
+            <button class="seg-item" :class="{active: store.reviewTab === 'products'}" @click="storeActions.setReviewTab('products')">商品爆发力 ⭐</button>
+            <button class="seg-item" :class="{active: store.reviewTab === 'waterfall'}" @click="storeActions.setReviewTab('waterfall')">利润穿透 ⭐</button>
+          </div>
+        </div>
+
+        <div v-if="store.reviewTab === 'attribution'" class="attr-grid">
+          <section class="card card-accent">
+            <div class="card-hd"><h3 class="card-title">花费 - ROI 四象限</h3><span class="card-sub">点大小=成交额，⚠=ROI&lt;1</span></div>
+            <rx-chart ref="scatterRef" :option="attrScatter" height="360px"></rx-chart>
+          </section>
+          <section class="card">
+            <div class="card-hd"><h3 class="card-title">渠道归因表</h3><span class="card-sub">行 hover 联动散点</span></div>
+            <table class="tbl">
+              <thead><tr><th>渠道</th><th>花费</th><th>点击</th><th class="num">成交额</th><th class="num">ROI</th><th class="num">利润率</th></tr></thead>
+              <tbody>
+                <tr v-for="r in attrRows" :key="r.channel" @mouseenter="onAttrHover(r)" @mouseleave="onAttrLeave">
+                  <td>{{ r.channel }}<span v-if="r.roi !== null && r.roi < 1" class="status-tag st-critical"> ⚠</span></td>
+                  <td class="num">{{ r.spendText }}</td>
+                  <td class="num">{{ r.clicks.toLocaleString() }}</td>
+                  <td class="num">{{ r.gmvmText }}</td>
+                  <td class="num">{{ r.roiText }}</td>
+                  <td class="num">{{ r.profitRateText }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div v-else-if="store.reviewTab === 'products'" class="product-grid">
+          <section class="card card-accent">
+            <div class="card-hd">
+              <h3 class="card-title">商品四象限</h3>
+              <span class="card-sub">气泡大小=销量</span>
+              <span class="spacer"></span>
+              <span class="legend-dots">
+                <span class="ld-item"><span class="ld-dot" :style="{background: V('--diverge-blue')}"></span>正毛利</span>
+                <span class="ld-item"><span class="ld-dot" :style="{background: V('--diverge-mid')}"></span>近零</span>
+                <span class="ld-item"><span class="ld-dot" :style="{background: V('--diverge-red')}"></span>负毛利</span>
+              </span>
+            </div>
+            <rx-chart :option="productBubble" height="380px"></rx-chart>
+          </section>
+          <section class="card">
+            <div class="card-hd">
+              <h3 class="card-title">商品排行</h3>
+              <span class="spacer"></span>
+              <div class="segmented">
+                <button class="seg-item" :class="{active: rankMode === 'sales'}" @click="rankMode = 'sales'">销量TOP</button>
+                <button class="seg-item" :class="{active: rankMode === 'profit'}" @click="rankMode = 'profit'">利润贡献TOP</button>
+                <button class="seg-item" :class="{active: rankMode === 'loss'}" @click="rankMode = 'loss'">赔本TOP</button>
+              </div>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>商品</th><th class="num">销量</th><th class="num">毛利率</th><th class="num">大促增速</th><th class="num">利润贡献</th></tr></thead>
+              <tbody>
+                <tr v-for="r in rankRows" :key="r.sku">
+                  <td>{{ r.name }}</td>
+                  <td class="num">{{ r.sales.toLocaleString() }}</td>
+                  <td class="num"><span class="status-tag" :class="'st-' + (r.margin < 0 ? 'critical' : 'good')">{{ r.marginText }}</span></td>
+                  <td class="num">{{ r.growthText }}</td>
+                  <td class="num">{{ r.profitText }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div v-else class="waterfall-grid">
+          <section class="card card-accent">
+            <div class="card-hd"><h3 class="card-title">利润瀑布</h3><span class="card-sub">GMV 逐级扣除 → 真实利润</span></div>
+            <rx-chart :option="waterfall" height="360px"></rx-chart>
+          </section>
+          <section class="card">
+            <div class="card-hd"><h3 class="card-title">虚假繁荣指数</h3></div>
+            <div class="meter">
+              <div class="meter-track"><div class="meter-fill" :style="{width: meterWidth, background: meterColor}"></div></div>
+              <div class="meter-row">
+                <span class="meter-value text-grad">{{ prosperity.index.toFixed(2) }}</span>
+                <span class="status-tag" :class="'st-' + meterStatus">{{ meterIcon }} {{ prosperity.comment }}</span>
+              </div>
+              <p class="meter-note">真实利润 ÷ GMV，越低越「虚胖」</p>
+            </div>
+            <p class="waterfall-note">利润穿透跟随全局时间筛选；切换「大促期」查看大促口径（演示数据约 0.11，利润偏薄）。</p>
+          </section>
+        </div>
+      </div>`,
+    data: function () {
+      return { store: Rx.store, storeActions: Rx.storeActions, V: V, rankMode: 'sales' };
+    },
+    computed: {
+      cur: function () { return Rx.metricsCurrent.value; },
+      attrScatter: function () { return attrScatterOption(this.cur.attribution); },
+      attrRows: function () {
+        return this.cur.attribution.map(function (a) {
+          return {
+            channel: a.channel,
+            spendText: a.spend > 0 ? fmtMoney(a.spend) : '—',
+            clicks: a.clicks,
+            gmvmText: fmtMoney(a.gmvm),
+            roiText: a.roi === null ? '—' : a.roi.toFixed(2),
+            profitRateText: fmtPct(a.profitRate)
+          };
+        });
+      },
+      productBubble: function () { return productBubbleOption(this.cur.skus); },
+      rankRows: function () {
+        var skus = this.cur.skus.slice();
+        var self = this;
+        function row(s) {
+          var profit = s.gmvm * s.margin;
+          return {
+            sku: s.sku,
+            name: s.name,
+            sales: s.sales,
+            margin: s.margin,
+            marginText: fmtPct(s.margin),
+            growthText: s.growth === null ? '—' : fmtPct(s.growth, 0),
+            profitText: fmtMoney(profit)
+          };
+        }
+        if (this.rankMode === 'sales') skus.sort(function (a, b) { return b.sales - a.sales; });
+        else if (this.rankMode === 'profit') skus.sort(function (a, b) { return b.gmvm * b.margin - a.gmvm * a.margin; });
+        else skus.sort(function (a, b) { return (b.margin < 0 ? 1 : 0) - (a.margin < 0 ? 1 : 0) || b.sales - a.sales; });
+        return skus.map(row);
+      },
+      waterfall: function () { return waterfallOption(this.cur.waterfall); },
+      prosperity: function () { return this.cur.prosperity; },
+      meterStatus: function () {
+        var i = this.prosperity.index;
+        return i > 0.3 ? 'good' : i >= 0.1 ? 'warning' : i >= 0 ? 'serious' : 'critical';
+      },
+      meterColor: function () { return V('--status-' + this.meterStatus); },
+      meterWidth: function () {
+        var i = Math.abs(this.prosperity.index);
+        return Math.max(2, Math.min(100, Math.round(i / 0.5 * 100))) + '%';
+      },
+      meterIcon: function () {
+        return { good: '✅', warning: '⚠️', serious: '🟠', critical: '🚨' }[this.meterStatus];
+      },
+      strip: function () {
+        var o = this.cur.promoOverview;
+        function dailyScaled(v) { return v * 20 / Math.max(o.dailyDays, 1); }
+        function badge(p, d) { return d > 0 ? (p / d - 1) : 0; }
+        function item(label, promo, daily, diff, good) {
+          var cls = Math.abs(diff) < 0.01 ? 'flat' : (diff >= 0 ? (good ? 'up-good' : 'up-bad') : (good ? 'down-bad' : 'down-good'));
+          var text = diff === 0 ? '—' : (diff >= 0 ? '↑ ' : '↓ ') + fmtPct(Math.abs(diff));
+          return { label: label, promo: promo, daily: daily, dailyDays: Math.min(o.dailyDays, 20), badge: text, badgeCls: cls };
+        }
+        return [
+          item('GMV', fmtMoney(o.promoGmvm), fmtMoney(dailyScaled(o.dailyGmvm)), badge(o.promoGmvm, dailyScaled(o.dailyGmvm)), true),
+          item('订单量', o.promoOrders.toLocaleString(), Math.round(dailyScaled(o.dailyOrders)).toLocaleString(), badge(o.promoOrders, dailyScaled(o.dailyOrders)), true),
+          item('综合ROI', o.promoRoi === null ? '—' : o.promoRoi.toFixed(2), o.dailyRoi === null ? '—' : o.dailyRoi.toFixed(2), o.dailyRoi ? badge(o.promoRoi, o.dailyRoi) : 0, true),
+          item('真实利润', fmtMoney(o.promoProfit), fmtMoney(dailyScaled(o.dailyProfit)), badge(o.promoProfit, dailyScaled(o.dailyProfit)), true)
+        ];
+      }
+    },
+    methods: {
+      onAttrHover: function (row) {
+        var chart = this.$refs.scatterRef && this.$refs.scatterRef.chart;
+        if (!chart) return;
+        chart.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+        chart.dispatchAction({ type: 'highlight', seriesIndex: 0, name: row.channel });
+      },
+      onAttrLeave: function () {
+        var chart = this.$refs.scatterRef && this.$refs.scatterRef.chart;
+        if (chart) chart.dispatchAction({ type: 'downplay', seriesIndex: 0 });
+      }
+    }
+  };
+
+  // 图表构造器导出：报告页复用（浅色主题下 V() 自动解析为浅色 tokens）
+  Rx.reviewCharts = { attrScatter: attrScatterOption, productBubble: productBubbleOption, waterfall: waterfallOption };
+})();
+
+
+/* ===== js/views/funnel.js ===== */
+// js/views/funnel.js — 转化漏斗视图（design.md §4.3）
+// 六层漏斗（ordinal 青阶 + 最差环节 critical 描环）/ 卡点诊断卡（§5.4 原因候选 + 去开处方）/ 渠道质量双面板（严格无双轴）/ 转化率趋势（基准 hairline + 骤降标红）
+// 颜色一律经 Rx.charts.cssVar
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  Rx.views = Rx.views || {};
+  var V = Rx.charts.cssVar;
+
+  function fmtPct(x, d) { return (x * 100).toFixed(d === undefined ? 1 : d) + '%'; }
+
+  // ---- 六层漏斗：ordinal 青阶（浅=高流量层）；最差流失环节 critical 描环 + 🚨 标签 ----
+  function funnelOption(M) {
+    var stages = M.funnel;
+    var worstIdx = -1, worstLoss = -1;
+    for (var i = 1; i < stages.length; i++) {
+      if (stages[i].lossPct > worstLoss) { worstLoss = stages[i].lossPct; worstIdx = i; }
+    }
+    return {
+      tooltip: Object.assign(Rx.charts.tooltip(), {
+        trigger: 'item',
+        formatter: function (p) {
+          var s = stages[p.dataIndex];
+          var conv = p.dataIndex === 0 ? '' : '｜层间转化 ' + fmtPct(s.conv);
+          var loss = p.dataIndex === 0 ? '' : '｜流失 ' + fmtPct(s.lossPct);
+          return s.label + ' ' + p.value.toLocaleString() + conv + loss;
+        }
+      }),
+      series: [{
+        type: 'funnel',
+        sort: 'descending', gap: 2,
+        top: 8, bottom: 8, left: 24, right: 24,
+        minSize: '18%', maxSize: '100%',
+        label: {
+          show: true, position: 'inside', color: V('--text-hi'), fontSize: 12,
+          formatter: function (p) {
+            var s = stages[p.dataIndex];
+            var conv = p.dataIndex === 0 ? '' : (' | ' + fmtPct(s.conv));
+            return (p.dataIndex === worstIdx ? '🚨 ' : '') + s.label + ' ' + s.count.toLocaleString() + conv;
+          }
+        },
+        data: stages.map(function (s, i) {
+          return {
+            name: s.label,
+            value: Math.max(s.count, 1),
+            itemStyle: {
+              color: V('--ordinal-' + (6 - i)),
+              borderColor: i === worstIdx ? V('--status-critical') : 'transparent',
+              borderWidth: i === worstIdx ? 3 : 0
+            }
+          };
+        })
+      }]
+    };
+  }
+
+  // ---- 渠道质量单面板（横条，单色，直接标签；行序固定与另一面板一致；X 轴数值标注隐藏） ----
+  function qualityPanelOption(rows, valueKey, labelSuffix, flagSet) {
+    return {
+      tooltip: Object.assign(Rx.charts.tooltip(), { trigger: 'item' }),
+      grid: { left: 8, right: 64, top: 8, bottom: 8, containLabel: true },
+      xAxis: { type: 'value', show: false },
+      yAxis: Object.assign(Rx.charts.axis(true), {
+        type: 'category',
+        data: rows.map(function (r) { return r.channel; }),
+        axisLabel: {
+          formatter: function (name) {
+            return flagSet[name] ? '{f|🟠 ' + name + '}' : name;
+          },
+          rich: { f: { color: V('--status-warning') } }
+        }
+      }),
+      series: [Object.assign(Rx.charts.barStyle(true), {
+        color: V('--series-1'),
+        barMaxWidth: 18,
+        data: rows.map(function (r) { return r[valueKey]; }),
+        label: {
+          show: true, position: 'right', color: V('--text-hi'), fontSize: 11,
+          formatter: function (p) { return p.value.toLocaleString() + (labelSuffix || ''); }
+        }
+      })]
+    };
+  }
+
+  // ---- 转化率趋势：单线 + 类目基准 hairline + 骤降区间标红（依据预警引擎判定） ----
+  function convTrendOption(M) {
+    var rows = M.dailyConv.slice();
+    var dropAlert = Rx.rules.detectAlerts(M).find(function (a) { return a.id === 'conv-drop'; });
+    var last7Start = rows.length >= 7 ? rows[rows.length - 7].date : null;
+    return {
+      tooltip: Rx.charts.tooltip(),
+      grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true },
+      xAxis: Object.assign(Rx.charts.axis(true), {
+        type: 'category', boundaryGap: false,
+        data: rows.map(function (r) { return r.date.slice(5); })
+      }),
+      yAxis: Object.assign(Rx.charts.axis(false), {
+        type: 'value', scale: true,
+        axisLabel: { formatter: function (v) { return v.toFixed(1) + '%'; } }
+      }),
+      series: [Object.assign(Rx.charts.lineStyle(true), {
+        name: '转化率',
+        color: V('--series-1'),
+        symbol: 'none',
+        data: rows.map(function (r) { return Math.round(r.conv * 1000) / 10; }),
+        markLine: {
+          silent: true, symbol: 'none',
+          lineStyle: { color: V('--text-low'), width: 1 },
+          label: {
+            position: 'insideStartTop', distance: 8,
+            formatter: '基准 ' + (M.bench.conversion * 100).toFixed(1) + '%',
+            color: V('--text-hi'), fontSize: 11,
+            backgroundColor: V('--tooltip-bg'), borderColor: V('--tooltip-border'), borderWidth: 1,
+            borderRadius: 4, padding: [2, 6]
+          },
+          data: [{ yAxis: Math.round(M.bench.conversion * 1000) / 10 }]
+        },
+        markArea: dropAlert && last7Start ? {
+          silent: true,
+          itemStyle: { color: V('--status-critical'), opacity: 0.12 },
+          label: {
+            show: true, position: 'insideTop', distance: 4,
+            formatter: dropAlert.current,
+            color: V('--status-critical'), fontSize: 11
+          },
+          data: [[{ xAxis: last7Start.slice(5) }, { xAxis: rows[rows.length - 1].date.slice(5) }]]
+        } : undefined
+      })]
+    };
+  }
+
+  Rx.views.funnel = {
+    template: `
+      <div class="funnel-view">
+        <div class="funnel-grid">
+          <section class="card card-accent">
+            <div class="card-hd"><h3 class="card-title">全链路转化漏斗</h3><span class="card-sub">🚨 = 流失最严重环节</span></div>
+            <rx-chart :option="funnel" height="420px"></rx-chart>
+          </section>
+          <section class="card diag-card">
+            <div class="card-hd"><h3 class="card-title">卡点诊断</h3></div>
+            <div v-if="diag" class="diag">
+              <h4 class="diag-title">「{{ diag.from }} → {{ diag.to }}」流失症 <span class="status-tag st-critical">🚨 流失 {{ diag.loss }}</span></h4>
+              <p class="diag-note">原因候选（数据佐证优先）：</p>
+              <ol class="diag-list">
+                <li v-for="(c, i) in causes" :key="i">
+                  {{ c.text }}<span v-if="c.priority" class="tag">数据佐证</span>
+                </li>
+              </ol>
+              <button class="btn-primary" @click="goRx">去开处方 →</button>
+            </div>
+            <p v-else class="alert-empty">漏斗各环节健康，无显著卡点</p>
+          </section>
+          <section class="card">
+            <div class="card-hd"><h3 class="card-title">渠道访客量</h3><span class="card-sub">🟠 = 流量大转化差的错配渠道</span></div>
+            <rx-chart :option="visPanel" height="260px"></rx-chart>
+          </section>
+          <section class="card">
+            <div class="card-hd"><h3 class="card-title">渠道转化率</h3><span class="card-sub">与左图同序</span></div>
+            <rx-chart :option="convPanel" height="260px"></rx-chart>
+          </section>
+          <section class="card trend-card">
+            <div class="card-hd"><h3 class="card-title">转化率趋势</h3><span class="card-sub">近 14 天 · 骤降区间标红</span></div>
+            <rx-chart :option="trend" height="260px"></rx-chart>
+          </section>
+        </div>
+      </div>`,
+    data: function () { return { store: Rx.store, storeActions: Rx.storeActions }; },
+    computed: {
+      cur: function () { return Rx.metricsCurrent.value; },
+      funnel: function () { return funnelOption(this.cur); },
+      diag: function () {
+        var stages = this.cur.funnel;
+        var worstIdx = -1, worstLoss = -1;
+        for (var i = 1; i < stages.length; i++) {
+          if (stages[i].lossPct > worstLoss) { worstLoss = stages[i].lossPct; worstIdx = i; }
+        }
+        if (worstIdx < 1) return null;
+        return {
+          from: stages[worstIdx - 1].label,
+          to: stages[worstIdx].label,
+          loss: fmtPct(stages[worstIdx].lossPct),
+          stageKey: ['visit-detail', 'detail-cart', 'cart-order', 'order-pay'][worstIdx - 1]
+        };
+      },
+      causes: function () {
+        return this.diag ? Rx.rules.detectStageCauses(this.cur, this.diag.stageKey) : [];
+      },
+      qualityRows: function () {
+        var rows = this.cur.attribution.map(function (a) {
+          return { channel: a.channel, visitors: a.visitors, conv: a.conv };
+        });
+        // 错配 = 同时进入「流量量前 2」与「转化率后 2」的渠道
+        var byV = rows.slice().sort(function (a, b) { return b.visitors - a.visitors; });
+        var byC = rows.slice().sort(function (a, b) { return a.conv - b.conv; });
+        var flagSet = {};
+        byV.slice(0, 2).forEach(function (r) {
+          if (byC.slice(0, 2).some(function (x) { return x.channel === r.channel; })) flagSet[r.channel] = true;
+        });
+        return { rows: rows, flagSet: flagSet };
+      },
+      visPanel: function () {
+        return qualityPanelOption(this.qualityRows.rows, 'visitors', '', this.qualityRows.flagSet);
+      },
+      convPanel: function () {
+        return qualityPanelOption(this.qualityRows.rows, 'conv', '%', this.qualityRows.flagSet);
+      },
+      trend: function () { return convTrendOption(this.cur); }
+    },
+    methods: {
+      goRx: function () { Rx.storeActions.setView('rx'); }
+    }
+  };
+
+  // 图表构造器导出：报告页复用
+  Rx.funnelCharts = { funnel: funnelOption, convTrend: convTrendOption };
+})();
+
+
+/* ===== js/views/rx.js ===== */
+// js/views/rx.js — 处方笺视图（design.md §4.4）
+// Rx 处方卡（℞ 水印/编号/级别徽章/诊断/用法用量/预期疗效/注意事项/勾选）+ 底部操作栏（已选计数 + 带入沙盘推演）
+// 勾选处方的沙盘预设合并后写入 store.sandboxParams（Step 16 沙盘视图消费）
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  Rx.views = Rx.views || {};
+
+  // 合并多张处方预设：预算逐渠道覆盖，转化假设/折扣/退款假设后者覆盖
+  function mergePresets(list) {
+    var params = { channelBudget: {}, convBoost: null, discount: 0, refundReduction: 0 };
+    list.forEach(function (sp) {
+      if (!sp) return;
+      if (sp.channelBudget) Object.assign(params.channelBudget, sp.channelBudget);
+      if (sp.convBoost) params.convBoost = sp.convBoost;
+      if (typeof sp.discount === 'number') params.discount = sp.discount;
+      if (typeof sp.refundReduction === 'number') params.refundReduction = sp.refundReduction;
+    });
+    return params;
+  }
+
+  Rx.views.rx = {
+    template: `
+      <div class="rx-view">
+        <div class="rx-grid">
+          <div v-for="(p, i) in prescriptions" :key="p.id" class="rx-card card" :class="{ 'rx-top': i === 0 }" @click="toggle(p.id)">
+            <span class="rx-mark">℞</span>
+            <div class="rx-head">
+              <span class="rx-no">编号 {{ noOf(i) }}</span>
+              <span class="rx-date">{{ today }}</span>
+              <span v-if="p.level" class="status-tag" :class="'st-' + p.level">{{ p.level === 'critical' ? '🚨 严重' : '⚠️ 注意' }}</span>
+              <label class="rx-check" @click.stop>
+                <input type="checkbox" :checked="selected[p.id]" @change="toggle(p.id)"><span>已选</span>
+              </label>
+            </div>
+            <div class="rx-disease">诊断：{{ p.disease }}</div>
+            <div class="rx-diag">{{ p.diagnosis }}</div>
+            <div class="rx-pres">处方：{{ p.prescription }}</div>
+            <ol class="rx-steps"><li v-for="(s, j) in p.steps" :key="j">{{ s }}</li></ol>
+            <div class="rx-foot">
+              <span class="rx-benefit">预期疗效：{{ p.benefitText }}</span>
+              <span class="rx-risk">注意：{{ p.risk }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="rx-bar">
+          <span class="rx-count">已选 {{ selectedCount }} / {{ prescriptions.length }} 张</span>
+          <button class="btn-primary" :disabled="!selectedCount" @click="toSandbox">带入沙盘推演 →</button>
+        </div>
+      </div>`,
+    data: function () {
+      return {
+        store: Rx.store,
+        storeActions: Rx.storeActions,
+        today: '2026-08-20',
+        selected: {}
+      };
+    },
+    computed: {
+      prescriptions: function () { return Rx.rxCurrent.value; },
+      selectedCount: function () {
+        var self = this;
+        return this.prescriptions.filter(function (p) { return self.selected[p.id]; }).length;
+      }
+    },
+    watch: {
+      prescriptions: {
+        immediate: true,
+        handler: function (list) {
+          var self = this;
+          list.forEach(function (p) {
+            if (!(p.id in self.selected)) self.selected[p.id] = true; // 默认全选
+          });
+        }
+      }
+    },
+    methods: {
+      noOf: function (i) {
+        return 'Rx-2026-0820-' + String(i + 1).padStart(2, '0');
+      },
+      toggle: function (id) {
+        this.selected[id] = !this.selected[id];
+      },
+      toSandbox: function () {
+        var self = this;
+        var presets = this.prescriptions
+          .filter(function (p) { return self.selected[p.id]; })
+          .map(function (p) { return p.sandboxPreset; });
+        Rx.storeActions.setSandboxParams(mergePresets(presets));
+        Rx.storeActions.setView('sandbox');
+      }
+    }
+  };
+})();
+
+
+/* ===== js/views/sandbox.js ===== */
+// js/views/sandbox.js — 沙盘模拟器视图（design.md §4.5）
+// 四组参数（预算/转化假设/折扣/客单价复购）+ 预测大数字卡 + 执行 vs 不执行双曲线 + 盈亏平衡标注 + 评语
+// 颜色一律经 Rx.charts.cssVar；推演一律走 simulator 纯函数；滑杆 100ms 防抖
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  Rx.views = Rx.views || {};
+  var V = Rx.charts.cssVar;
+
+  function fmtMoney(n) { return '¥' + Math.round(n).toLocaleString(); }
+
+  function dualLineOption(baseDaily, projDaily, mode) {
+    return {
+      tooltip: Rx.charts.tooltip(),
+      legend: Rx.charts.legend(),
+      grid: { left: 8, right: 72, top: 28, bottom: 8, containLabel: true },
+      xAxis: Object.assign(Rx.charts.axis(true), {
+        type: 'category', boundaryGap: false,
+        data: baseDaily.map(function (d) { return d.date.slice(5); })
+      }),
+      yAxis: Object.assign(Rx.charts.axis(false), {
+        type: 'value',
+        axisLabel: { formatter: function (v) { return Math.round(v / 10000) + '万'; } }
+      }),
+      series: [
+        Object.assign(Rx.charts.lineStyle(false), {
+          name: '执行方案', color: V('--series-1'),
+          endLabel: {
+            show: true, distance: 16, align: 'left', formatter: '执行',
+            color: V('--text-hi'), backgroundColor: V('--tooltip-bg'),
+            borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6]
+          },
+          data: projDaily.map(function (d) { return Math.round(d[mode]); })
+        }),
+        Object.assign(Rx.charts.lineStyle(false), {
+          name: '不执行', color: V('--text-low'),
+          lineStyle: { width: 2, type: 'dashed' },
+          endLabel: {
+            show: true, distance: 16, align: 'left', formatter: '不执行',
+            color: V('--text-mid'), backgroundColor: V('--tooltip-bg'),
+            borderColor: V('--tooltip-border'), borderWidth: 1, borderRadius: 4, padding: [2, 6]
+          },
+          data: baseDaily.map(function (d) { return Math.round(d[mode]); })
+        })
+      ]
+    };
+  }
+
+  Rx.views.sandbox = {
+    template: `
+      <div class="sandbox-view">
+        <div class="sandbox-grid">
+          <section class="card sandbox-panel">
+            <div class="card-hd">
+              <h3 class="card-title">策略参数</h3>
+              <span class="spacer"></span>
+              <button class="btn" @click="loadPresets">载入处方参数</button>
+              <button class="btn" @click="reset">重置</button>
+            </div>
+
+            <div class="param-group">
+              <div class="param-title">① 渠道预算（¥/日）<span class="status-tag" :class="'st-' + (overBudget ? 'critical' : 'good')">{{ overBudget ? '🚨 超支' : '✅ 预算内' }}</span></div>
+              <div class="param-row" v-for="ch in channels" :key="ch.key">
+                <span class="param-label"><span class="slot-dot" :style="{background: slotColor(ch.slot)}"></span>{{ ch.key }}</span>
+                <input class="slider" type="range" :min="0" :max="ch.max" :step="10" v-model.number="params.channelBudget[ch.key]">
+                <span class="param-value">{{ Math.round(params.channelBudget[ch.key] || 0).toLocaleString() }}</span>
+              </div>
+              <div class="param-sum">总和 {{ totalBudgetText }} / 总预算 {{ baselineSpendText }}</div>
+            </div>
+
+            <div class="param-group">
+              <div class="param-title">② 转化率假设</div>
+              <div class="param-row">
+                <span class="param-label">环节</span>
+                <select class="topbar-select" v-model="stage">
+                  <option value="cart-order">加购 → 下单</option>
+                  <option value="detail-cart">详情 → 加购</option>
+                  <option value="order-pay">下单 → 支付</option>
+                </select>
+                <span class="param-value">{{ convValue }}%</span>
+              </div>
+              <div class="param-row">
+                <span class="param-label">提升幅度</span>
+                <input class="slider" type="range" min="0" max="30" step="1" v-model.number="convValue">
+                <span class="param-value">{{ convValue }}%</span>
+              </div>
+            </div>
+
+            <div class="param-group">
+              <div class="param-title">③ 折扣力度（负值 = 提价）</div>
+              <div class="param-row">
+                <span class="param-label">平均折扣</span>
+                <input class="slider" type="range" min="-15" max="60" step="1" v-model.number="params.discount">
+                <span class="param-value">{{ discountText }}</span>
+              </div>
+              <div v-if="breakEvenNote" class="param-note status-tag st-critical">⚠️ {{ breakEvenNote }}</div>
+            </div>
+
+            <div class="param-group">
+              <div class="param-title">④ 客单价 / 复购假设</div>
+              <div class="param-row">
+                <span class="param-label">客单价</span>
+                <input class="slider" type="range" min="-30" max="30" step="1" v-model.number="params.aovDelta">
+                <span class="param-value">{{ signed(params.aovDelta) }}%</span>
+              </div>
+              <div class="param-row">
+                <span class="param-label">复购率</span>
+                <input class="slider" type="range" min="0" max="30" step="1" v-model.number="params.repurchase">
+                <span class="param-value">+{{ params.repurchase }}%</span>
+              </div>
+              <div v-if="params.refundReduction > 0" class="param-row">
+                <span class="param-label">退款改善</span>
+                <span class="param-value">-{{ Math.round(params.refundReduction * 100) }}%（处方预设）</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="sandbox-output">
+            <div class="big-cards">
+              <div class="big-card card">
+                <span class="kpi-label">预测 GMV</span>
+                <span class="kpi-value">{{ projGmvm }}</span>
+                <span class="kpi-delta" :class="deltaCls(projGmvmRaw, baseGmvm)">{{ deltaText(projGmvmRaw, baseGmvm) }}</span>
+              </div>
+              <div class="big-card card">
+                <span class="kpi-label">预测 ROI</span>
+                <span class="kpi-value">{{ projRoi }}</span>
+                <span class="kpi-delta" :class="deltaCls(projRoiRaw, baseRoi)">{{ deltaText(projRoiRaw, baseRoi) }}</span>
+              </div>
+              <div class="big-card card">
+                <span class="kpi-label">预测利润</span>
+                <span class="kpi-value">{{ projProfit }}</span>
+                <span class="kpi-delta" :class="deltaCls(projProfitRaw, baseProfit)">{{ deltaText(projProfitRaw, baseProfit) }}</span>
+              </div>
+            </div>
+            <section class="card card-accent">
+              <div class="card-hd">
+                <h3 class="card-title">执行 vs 不执行（未来 30 天）</h3>
+                <span class="spacer"></span>
+                <div class="segmented">
+                  <button class="seg-item" :class="{active: mode === 'gmvm'}" @click="mode = 'gmvm'">GMV</button>
+                  <button class="seg-item" :class="{active: mode === 'profit'}" @click="mode = 'profit'">利润</button>
+                </div>
+              </div>
+              <rx-chart :option="dualChart" height="340px"></rx-chart>
+            </section>
+            <div class="verdict-bar card">
+              <span class="status-tag" :class="'st-' + verdictStatus">{{ verdictIcon }} {{ verdictText }}</span>
+              <span class="verdict-delta">Δ 利润 {{ signedMoney(projProfitRaw - baseProfit) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>`,
+    data: function () {
+      var chans = (Rx.store.rawData && Rx.store.rawData.channels || [])
+        .filter(function (c) { return c.spendPerDay > 0; })
+        .map(function (c) { return { key: c.key, slot: c.slot, historyDaily: c.spendPerDay, max: Math.round(c.spendPerDay * 3) }; });
+      var budget = {};
+      chans.forEach(function (c) { budget[c.key] = c.historyDaily; });
+      return {
+        store: Rx.store,
+        params: { channelBudget: budget, convBoost: null, discount: 0, aovDelta: 0, repurchase: 0, refundReduction: 0 },
+        stage: 'cart-order',
+        convValue: 10,
+        projection: null,
+        mode: 'gmvm',
+        channels: chans,
+        timer: null
+      };
+    },
+    computed: {
+      proj: function () { return this.projection ? this.projection.projected : null; },
+      base: function () { return this.projection ? this.projection.baseline : null; },
+      projGmvm: function () { return this.proj ? fmtMoney(this.proj.gmvm) : '—'; },
+      projRoi: function () { return this.proj && this.proj.roi !== null ? this.proj.roi.toFixed(2) : '—'; },
+      projProfit: function () { return this.proj ? fmtMoney(this.proj.profit) : '—'; },
+      projGmvmRaw: function () { return this.proj ? this.proj.gmvm : 0; },
+      projRoiRaw: function () { return this.proj ? this.proj.roi : 0; },
+      projProfitRaw: function () { return this.proj ? this.proj.profit : 0; },
+      baseGmvm: function () { return this.base ? this.base.gmvm : 0; },
+      baseRoi: function () { return this.base ? this.base.roi : 0; },
+      baseProfit: function () { return this.base ? this.base.profit : 0; },
+      dualChart: function () {
+        if (!this.projection) return {};
+        return dualLineOption(this.projection.baseline.daily, this.projection.projected.daily, this.mode);
+      },
+      totalBudget: function () {
+        var self = this;
+        return this.channels.reduce(function (s, c) {
+          return s + (self.params.channelBudget[c.key] === undefined ? c.historyDaily : self.params.channelBudget[c.key]);
+        }, 0);
+      },
+      totalBudgetText: function () { return Math.round(this.totalBudget).toLocaleString(); },
+      baselineSpendText: function () { return this.base ? Math.round(this.base.spend).toLocaleString() : '—'; },
+      overBudget: function () { return this.base && this.totalBudget > this.base.spend + 0.5; },
+      discountText: function () { return (this.params.discount > 0 ? '−' : '') + Math.abs(this.params.discount) + '%'; },
+      breakEvenNote: function () {
+        if (this.params.discount < 0 || !this.proj || !this.proj.breakEven) return null;
+        return this.proj.breakEven.label;
+      },
+      verdictText: function () { return this.proj ? this.proj.verdictText : ''; },
+      verdictStatus: function () {
+        if (!this.proj) return 'warning';
+        return this.proj.verdict === 'strong' ? 'good' : this.proj.verdict === 'try' ? 'warning' : 'critical';
+      },
+      verdictIcon: function () { return { good: '✅', warning: '⚠️', critical: '🚨' }[this.verdictStatus]; }
+    },
+    watch: {
+      params: { deep: true, handler: 'schedule' },
+      convValue: function () { this.syncConv(); },
+      stage: function () { this.syncConv(); },
+      'store.sandboxParams': { immediate: true, handler: 'applyPresets' }
+    },
+    mounted: function () { this.schedule(); },
+    methods: {
+      slotColor: function (slot) { return V('--series-' + slot); },
+      signed: function (v) { return (v > 0 ? '+' : '') + v; },
+      signedMoney: function (v) { return (v >= 0 ? '+' : '−') + fmtMoney(Math.abs(v)); },
+      deltaCls: function (a, b) { return b ? (a >= b * 1.001 ? 'up-good' : 'down-bad') : 'flat'; },
+      deltaText: function (a, b) { return b ? ((a >= b ? '↑ ' : '↓ ') + (Math.abs(a - b) / b * 100).toFixed(1) + '%') : '—'; },
+      syncConv: function () {
+        this.params.convBoost = this.convValue > 0 ? { stage: this.stage, value: this.convValue / 100 } : null;
+      },
+      schedule: function () {
+        var self = this;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(function () {
+          if (!Rx.store.rawData) return;
+          // 滑杆存百分比、simulator 期望小数：调用前统一换算
+          self.projection = Rx.simulator.compute(Rx.store.rawData, {
+            channelBudget: self.params.channelBudget,
+            convBoost: self.params.convBoost,
+            discount: self.params.discount / 100,
+            aovDelta: self.params.aovDelta / 100,
+            repurchase: self.params.repurchase / 100,
+            refundReduction: self.params.refundReduction
+          });
+        }, 100);
+      },
+      applyPresets: function (sp) {
+        var self = this;
+        // 先还原基线
+        this.channels.forEach(function (c) { self.params.channelBudget[c.key] = c.historyDaily; });
+        this.params.convBoost = null; this.convValue = 0;
+        this.params.discount = 0; this.params.aovDelta = 0; this.params.repurchase = 0; this.params.refundReduction = 0;
+        if (sp) {
+          if (sp.channelBudget) {
+            Object.keys(sp.channelBudget).forEach(function (k) {
+              if (k in self.params.channelBudget) self.params.channelBudget[k] = sp.channelBudget[k];
+            });
+          }
+          if (sp.convBoost) { this.params.convBoost = sp.convBoost; this.stage = sp.convBoost.stage || 'cart-order'; this.convValue = Math.round(sp.convBoost.value * 100); }
+          if (typeof sp.discount === 'number') this.params.discount = Math.round(sp.discount * 100);
+          if (typeof sp.aovDelta === 'number') this.params.aovDelta = Math.round(sp.aovDelta * 100);
+          if (typeof sp.repurchase === 'number') this.params.repurchase = Math.round(sp.repurchase * 100);
+          if (typeof sp.refundReduction === 'number') this.params.refundReduction = sp.refundReduction;
+        }
+      },
+      loadPresets: function () { this.applyPresets(Rx.store.sandboxParams); },
+      reset: function () {
+        this.applyPresets(null);
+        Rx.storeActions.setSandboxParams(null);
+      }
+    }
+  };
+})();
+
+
+/* ===== js/views/report.js ===== */
+// js/views/report.js — 诊断报告页（design.md §4.6，浅色「纸质病历风」）
+// 进入报告页时对当前 computed 结果做快照（裁定 #9），进入后不随筛选变化；
+// 图表为重新渲染的静态浅色实例（animation 关闭；复用 review/funnel 构造器，浅色主题下 V() 自动解析浅色 tokens）
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  Rx.views = Rx.views || {};
+
+  function fmtMoney(n) { return '¥' + Math.round(n).toLocaleString(); }
+  function fmtPct(x, d) { return (x * 100).toFixed(d === undefined ? 1 : d) + '%'; }
+
+  function rangesText(ranges) {
+    return ranges.map(function (r) { return r[0] + ' ~ ' + r[1]; }).join('；');
+  }
+
+  function staticize(opt) {
+    return Object.assign({ animation: false }, opt);
+  }
+
+  Rx.views.report = {
+    template: `
+      <div class="view-area report-area">
+        <div class="report-page">
+          <div class="report-head">
+            <div>
+              <div class="report-title">Rx 经营处方 · 诊断报告</div>
+              <div class="report-sub">E-COMMERCE RX</div>
+            </div>
+            <div class="report-meta">
+              <div>编号 Rx-2026-0820-01</div>
+              <div>日期 2026-08-20</div>
+              <div>店铺：Rx 服饰旗舰店</div>
+              <div>数据范围：{{ rangeText }}</div>
+            </div>
+          </div>
+
+          <section class="report-section">
+            <h3>一、体检摘要</h3>
+            <div class="report-health">
+              <div class="report-score"><span class="report-score-num">{{ health.score }}</span><span class="report-band">{{ health.band }}</span></div>
+              <p class="report-comment">{{ health.comment }}</p>
+            </div>
+            <div class="report-kpis">
+              <div class="report-kpi"><span>GMV</span><b>{{ kpiGmvm }}</b></div>
+              <div class="report-kpi"><span>转化率</span><b>{{ kpiConv }}</b></div>
+              <div class="report-kpi"><span>综合ROI</span><b>{{ kpiRoi }}</b></div>
+              <div class="report-kpi"><span>客单价</span><b>{{ kpiAov }}</b></div>
+            </div>
+          </section>
+
+          <section class="report-section">
+            <h3>二、诊断结论</h3>
+            <div v-for="a in alerts" :key="a.id + (a.channel || '')" class="report-alert">
+              <span class="report-alert-mark">{{ a.level === 'critical' ? '🔴' : '🟠' }}</span>
+              <span><b>{{ a.title }}{{ a.channel ? ' · ' + a.channel : '' }}</b>：{{ a.current }}（阈值：{{ a.threshold }}）</span>
+            </div>
+            <p v-if="!alerts.length" class="report-none">当前区间无预警。</p>
+          </section>
+
+          <section class="report-section">
+            <h3>三、检查报告（图表快照）</h3>
+            <div class="report-chart">
+              <div class="report-fig">附图 1：渠道花费 - ROI 四象限</div>
+              <rx-chart :option="figAttr" height="300px"></rx-chart>
+            </div>
+            <div class="report-chart">
+              <div class="report-fig">附图 2：全链路转化漏斗</div>
+              <rx-chart :option="figFunnel" height="320px"></rx-chart>
+            </div>
+            <div class="report-chart">
+              <div class="report-fig">附图 3：利润穿透瀑布</div>
+              <rx-chart :option="figWaterfall" height="300px"></rx-chart>
+            </div>
+          </section>
+
+          <section class="report-section">
+            <h3>四、处方单</h3>
+            <div v-for="p in prescriptions" :key="p.id" class="report-rx-card">
+              <div class="report-rx-head"><b>{{ p.prescription }}</b><span class="report-rx-benefit">{{ p.benefitText }}</span></div>
+              <div class="report-rx-steps">{{ p.steps.join('；') }}</div>
+            </div>
+          </section>
+
+          <section class="report-section">
+            <h3>五、沙盘推演结果</h3>
+            <div class="report-sim">
+              <div class="report-kpi"><span>基线利润</span><b>{{ simBaseProfit }}</b></div>
+              <div class="report-kpi"><span>方案利润</span><b>{{ simProjProfit }}</b></div>
+              <div class="report-kpi"><span>Δ 利润</span><b>{{ simDelta }}</b></div>
+              <div class="report-kpi"><span>盈亏平衡点</span><b>{{ simBreakEven }}</b></div>
+            </div>
+            <p class="report-comment">{{ simVerdict }}</p>
+          </section>
+
+          <div class="report-footer">本报告由经营处方 Rx 生成，仅作经营决策参考。</div>
+        </div>
+      </div>`,
+    data: function () {
+      return { store: Rx.store, snapshot: null };
+    },
+    computed: {
+      health: function () { return this.snapshot ? this.snapshot.metrics.health : { score: 0, band: '', comment: '' }; },
+      alerts: function () { return this.snapshot ? this.snapshot.alerts : []; },
+      prescriptions: function () { return this.snapshot ? this.snapshot.rx : []; },
+      rangeText: function () { return this.snapshot ? this.snapshot.rangeText : ''; },
+      kpiGmvm: function () { return this.snapshot ? fmtMoney(this.snapshot.metrics.kpi.gmvm) : '—'; },
+      kpiConv: function () { return this.snapshot ? fmtPct(this.snapshot.metrics.kpi.conversion, 2) : '—'; },
+      kpiRoi: function () { return this.snapshot && this.snapshot.metrics.kpi.roi !== null ? this.snapshot.metrics.kpi.roi.toFixed(2) : '—'; },
+      kpiAov: function () { return this.snapshot ? fmtMoney(this.snapshot.metrics.kpi.aov) : '—'; },
+      figAttr: function () {
+        return this.snapshot ? staticize(Rx.reviewCharts.attrScatter(this.snapshot.metrics.attribution)) : {};
+      },
+      figFunnel: function () {
+        return this.snapshot ? staticize(Rx.funnelCharts.funnel(this.snapshot.metrics)) : {};
+      },
+      figWaterfall: function () {
+        return this.snapshot ? staticize(Rx.reviewCharts.waterfall(this.snapshot.metrics.waterfall)) : {};
+      },
+      simBaseProfit: function () { return this.snapshot ? fmtMoney(this.snapshot.sim.baseline.profit) : '—'; },
+      simProjProfit: function () { return this.snapshot ? fmtMoney(this.snapshot.sim.projected.profit) : '—'; },
+      simDelta: function () { return this.snapshot ? fmtMoney(this.snapshot.sim.projected.deltaProfit) : '—'; },
+      simBreakEven: function () {
+        if (!this.snapshot || !this.snapshot.sim.projected.breakEven) return '—';
+        return fmtPct(this.snapshot.sim.projected.breakEven.dStar * 100, 0);
+      },
+      simVerdict: function () { return this.snapshot ? this.snapshot.sim.projected.verdictText : ''; }
+    },
+    watch: {
+      'store.view': {
+        immediate: true,
+        handler: function (v) {
+          if (v !== 'report') return;
+          // 快照：当前筛选区间的 metrics/预警/处方 + 沙盘推演（裁定 #9）
+          var raw = Rx.store.rawData;
+          this.snapshot = {
+            metrics: Rx.metricsCurrent.value,
+            alerts: Rx.alertsCurrent.value,
+            rx: Rx.rxCurrent.value,
+            sim: Rx.simulator.compute(raw, Rx.store.sandboxParams || {}),
+            rangeText: rangesText(Rx.store.timeRange.ranges)
+          };
+        }
+      }
+    }
+  };
+})();
+
+
+/* ===== js/app.js ===== */
+// app.js — 启动装配（Step 4 版：顶栏 + 视图占位切换；Step 18 扩展 AI 诊断官）
+// 依赖：Vue（CDN）、Rx.store（js/store.js）；监听 rx:libs-ready 后挂载（architecture.md §9）
+(function () {
+  'use strict';
+  var Rx = window.Rx = window.Rx || {};
+  Rx.views = Rx.views || {}; // 视图注册表：Step 12-17 由 js/views/*.js 注册真实组件
+
+  function questionFor(key) {
+    for (var i = 0; i < Rx.VIEWS.length; i++) {
+      if (Rx.VIEWS[i].key === key) return Rx.VIEWS[i].question;
+    }
+    return '';
+  }
+
+  // 视图占位组件（后续步骤逐步替换为真实视图）
+  var Placeholder = {
+    props: ['q'],
+    template: '<div class="view-placeholder card-accent"><h2 class="vp-question text-grad">{{q}}</h2><p class="vp-note">视图开发中（Step 4 占位）</p></div>'
+  };
+
+  // Tab 图标（16px 内联 SVG，stroke/fill 一律 currentColor，无裸色值）
+  var TAB_ICONS = {
+    cockpit: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="9" r="4.5"/><path d="M8 9 L10.8 5.2"/><path d="M3.5 13.5 L5.5 11.5"/></svg>',
+    review: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 13.5 V8.5 M6.5 13.5 V3.5 M10.5 13.5 V6 M13.5 13.5 V10.5"/></svg>',
+    funnel: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 2.5 H14 L10.5 6.5 H5.5 Z"/><path d="M4.5 8.5 H11.5 L9 11.5 H7 Z"/></svg>',
+    rx: '<svg class="tab-icon" viewBox="0 0 16 16" stroke="currentColor"><text x="8" y="12.4" text-anchor="middle" font-size="11" fill="currentColor" stroke="none">℞</text></svg>',
+    sandbox: '<svg class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4.5 H14 M2 8 H14 M2 11.5 H14"/><circle cx="9.5" cy="4.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="6" cy="8" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.7" fill="currentColor" stroke="none"/></svg>'
+  };
+
+  var TopBar = {
+    template: `
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-logo">Rx</div>
+          <div><div class="brand-name">经营处方</div><div class="brand-sub">E-COMMERCE RX</div></div>
+        </div>
+        <template v-if="store.view !== 'report'">
+          <nav class="tabs">
+            <button v-for="v in views" :key="v.key" class="tab-item" :class="{active: store.view === v.key}" @click="actions.setView(v.key)">
+              <span v-html="icon(v.key)"></span>{{v.label}}
+            </button>
+          </nav>
+          <div class="topbar-right">
+            <select class="topbar-select" :value="store.timeRange.preset" @change="onPreset($event.target.value)" title="时间范围">
+              <option v-for="p in actions.presetsFor()" :key="p.key" :value="p.key">{{p.label}}</option>
+            </select>
+            <template v-if="store.timeRange.preset === 'custom'">
+              <input class="topbar-date" type="date" :value="customStart" @change="onCustomStart($event.target.value)">
+              <input class="topbar-date" type="date" :value="customEnd" @change="onCustomEnd($event.target.value)">
+            </template>
+            <button class="btn-primary" @click="actions.setView('report')">导出报告</button>
+          </div>
+        </template>
+        <template v-else>
+          <div class="topbar-right">
+            <button class="btn" @click="backFromReport">← 返回</button>
+            <button class="btn-primary" @click="printReport">打印 / 存 PDF</button>
+          </div>
+        </template>
+      </header>`,
+    data: function () {
+      return {
+        store: Rx.store,
+        actions: Rx.storeActions,
+        views: Rx.VIEWS,
+        customStart: '',
+        customEnd: ''
+      };
+    },
+    methods: {
+      icon: function (key) { return TAB_ICONS[key] || ''; },
+      backFromReport: function () { Rx.storeActions.setView(Rx.store.lastView || 'cockpit'); },
+      printReport: function () { window.print(); },
+      onPreset: function (key) {
+        if (key === 'custom') {
+          var r = (this.store.timeRange.ranges && this.store.timeRange.ranges[0]) || [];
+          this.customStart = r[0] || '';
+          this.customEnd = r[1] || '';
+        }
+        this.actions.setPreset(key);
+      },
+      onCustomStart: function (v) { this.customStart = v; this.actions.setCustomRange(v, this.customEnd); },
+      onCustomEnd: function (v) { this.customEnd = v; this.actions.setCustomRange(this.customStart, v); }
+    }
+  };
+
+  var App = {
+    template: '<div><top-bar></top-bar><main class="view-area"><transition name="view" mode="out-in"><component :is="current" :key="store.view" :q="question"></component></transition></main><doctor></doctor></div>',
+    data: function () { return { store: Rx.store }; },
+    computed: {
+      current: function () { return Rx.views[this.store.view] || Placeholder; },
+      question: function () { return questionFor(this.store.view); }
+    }
+  };
+
+  // ================= AI 诊断官「小Rx」（design.md §6.5：规则话术 + 可选真 AI 深度解读） =================
+  // 真 AI 模式：浏览器直连 Anthropic Messages API（需用户 API Key，存 localStorage）；
+  // 无 Key 或调用失败时回退规则话术。模型默认 claude-opus-5，已启用服务端回退（refusal fallbacks）。
+  function aiContext(key) {
+    var M = Rx.metricsCurrent.value;
+    var A = Rx.alertsCurrent.value;
+    var P = Rx.rxCurrent.value;
+    var sim = Rx.simulator.compute(Rx.store.rawData, Rx.store.sandboxParams || {});
+    var L = [];
+    L.push('当前视图：' + key);
+    L.push('经营健康分 ' + M.health.score + ' 分（' + M.health.band + '）：' + M.health.comment);
+    L.push('KPI：GMV ' + Math.round(M.kpi.gmvm).toLocaleString() + ' 元，转化率 ' + (M.kpi.conversion * 100).toFixed(2) + '%，综合ROI ' + (M.kpi.roi === null ? '—' : M.kpi.roi.toFixed(2)) + '，客单价 ' + Math.round(M.kpi.aov) + ' 元，退款率 ' + (M.kpi.refundRate * 100).toFixed(1) + '%');
+    L.push('漏斗：' + M.funnel.map(function (s) { return s.label + ' ' + s.count.toLocaleString(); }).join(' → '));
+    L.push('渠道：' + M.attribution.map(function (a) { return a.channel + ' ROI ' + (a.roi === null ? '—' : a.roi.toFixed(2)); }).join('；'));
+    L.push('预警：' + (A.length ? A.map(function (a) { return a.title + '（' + a.current + '）'; }).join('；') : '无'));
+    L.push('处方：' + (P.length ? P.map(function (p) { return p.prescription; }).join('、') : '无'));
+    L.push('沙盘：基线利润 ' + Math.round(sim.baseline.profit).toLocaleString() + ' 元，方案利润 ' + Math.round(sim.projected.profit).toLocaleString() + ' 元，' + sim.projected.verdictText);
+    return L.join('\n');
+  }
+
+  var Doctor = {
+    template: `
+      <div class="doctor" v-show="store.view !== 'report'">
+        <div class="doctor-panel" v-if="open">
+          <div class="doctor-hd">
+            <span class="doctor-avatar">
+              <svg class="doctor-ico" viewBox="0 0 24 24" fill="none" :stroke="V('--accent')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h4l2-6 4 12 2-6h6"/>
+              </svg>
+            </span>
+            <div><div class="doctor-name">小Rx · 诊断官</div><div class="doctor-title">{{ aiKey ? 'AI 深度解读已启用' : '随视图解说数据' }}</div></div>
+            <button class="doctor-gear" @click="showKeyInput = !showKeyInput" title="AI 设置">⚙</button>
+          </div>
+          <div class="doctor-settings" v-if="showKeyInput">
+            <input class="doctor-key" type="password" v-model="keyInput" placeholder="粘贴 Anthropic API Key（存本机）">
+            <button class="btn" @click="saveKey">保存</button>
+            <button class="btn" @click="clearKey">清除</button>
+          </div>
+          <div class="doctor-bubbles">
+            <div class="doctor-bubble">{{ typed }}<span class="doctor-caret">▍</span></div>
+          </div>
+          <div class="doctor-ft">
+            <button class="btn" @click="next">换一句</button>
+            <button v-if="aiKey" class="btn-primary" :disabled="aiLoading" @click="aiAsk">{{ aiLoading ? '思考中…' : 'AI 深度解读' }}</button>
+          </div>
+        </div>
+        <button class="doctor-fab" @click="toggle" title="AI 诊断官 小Rx">
+          <svg class="doctor-ico" viewBox="0 0 24 24" fill="none" :stroke="V('--text-hi')" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l2-6 4 12 2-6h6"/>
+          </svg>
+        </button>
+      </div>`,
+    data: function () {
+      var saved = '';
+      try { saved = localStorage.getItem('rx-ai-key') || ''; } catch (e) {}
+      return {
+        store: Rx.store, V: Rx.charts.cssVar,
+        open: false, idx: 0, typed: '', timer: null,
+        aiKey: saved, keyInput: '', showKeyInput: false, aiLoading: false
+      };
+    },
+    computed: {
+      phrases: function () {
+        var v = Rx.store.view;
+        var key = v === 'review' ? Rx.store.reviewTab : v;
+        var sim = Rx.simulator.compute(Rx.store.rawData, Rx.store.sandboxParams || {});
+        return Rx.rules.phrases(Rx.metricsCurrent.value, Rx.rxCurrent.value, sim, key);
+      },
+      viewKey: function () {
+        var v = Rx.store.view;
+        return v === 'review' ? Rx.store.reviewTab : v;
+      }
+    },
+    watch: {
+      phrases: { handler: function () { if (!this.aiLoading) { this.idx = 0; this.typePhrase(); } } }
+    },
+    beforeUnmount: function () { clearInterval(this.timer); },
+    methods: {
+      all: function () { return [this.phrases.main].concat(this.phrases.backup); },
+      typePhrase: function () {
+        var self = this;
+        var target = this.all()[this.idx] || '';
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) { this.typed = target; return; }
+        this.typed = '';
+        clearInterval(this.timer);
+        var i = 0;
+        this.timer = setInterval(function () {
+          i++;
+          self.typed = target.slice(0, i);
+          if (i >= target.length) clearInterval(self.timer);
+        }, 30);
+      },
+      next: function () {
+        this.idx = (this.idx + 1) % 3;
+        this.typePhrase();
+      },
+      toggle: function () {
+        this.open = !this.open;
+        if (this.open && !this.typed) this.typePhrase();
+      },
+      saveKey: function () {
+        var k = this.keyInput.trim();
+        if (!k) return;
+        try { localStorage.setItem('rx-ai-key', k); } catch (e) {}
+        this.aiKey = k;
+        this.keyInput = '';
+        this.showKeyInput = false;
+      },
+      clearKey: function () {
+        try { localStorage.removeItem('rx-ai-key'); } catch (e) {}
+        this.aiKey = '';
+        this.keyInput = '';
+      },
+      // 真 AI 深度解读：流式直连 Anthropic Messages API（CORS 直连 + 服务端回退）
+      aiAsk: function () {
+        var self = this;
+        if (!this.aiKey || this.aiLoading) return;
+        this.aiLoading = true;
+        this.typed = '';
+        var body = {
+          model: 'claude-opus-5',
+          max_tokens: 4096,
+          stream: true,
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+          system: '你是电商经营诊断产品「经营处方 Rx」中的 AI 诊断官「小Rx」。基于用户提供的经营数据与当前视图，用通俗易懂的中文给出诊断解读与 1-2 条可执行建议。回答不超过 150 字，直接输出正文，不要寒暄。',
+          messages: [{ role: 'user', content: aiContext(this.viewKey) }]
+        };
+        fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': this.aiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify(body)
+        }).then(function (res) {
+          if (!res.ok) {
+            return res.text().then(function (t) {
+              self.typed = 'AI 调用失败（HTTP ' + res.status + '）：' + t.slice(0, 140) + '。可继续用规则话术。';
+              self.aiLoading = false;
+            });
+          }
+          var reader = res.body.getReader();
+          var decoder = new TextDecoder();
+          var buf = '';
+          function pump() {
+            return reader.read().then(function (r) {
+              if (r.done) { self.aiLoading = false; return; }
+              buf += decoder.decode(r.value, { stream: true });
+              var parts = buf.split('\n\n');
+              buf = parts.pop();
+              parts.forEach(function (chunk) {
+                chunk.split('\n').forEach(function (line) {
+                  if (line.indexOf('data: ') !== 0) return;
+                  var data = line.slice(6);
+                  if (data === '[DONE]') return;
+                  try {
+                    var ev = JSON.parse(data);
+                    if (ev.type === 'content_block_delta' && ev.delta && ev.delta.text) {
+                      self.typed += ev.delta.text;
+                    }
+                  } catch (e) { /* 忽略不完整帧 */ }
+                });
+              });
+              return pump();
+            });
+          }
+          return pump();
+        }).catch(function (e) {
+          self.typed = '网络错误：' + e.message + '。可继续用规则话术。';
+          self.aiLoading = false;
+        });
+      }
+    }
+  };
+
+  // 直接挂载：开发模式 app.js 为本地脚本末位（CDN 已就绪）；打包模式内联包由 rx:libs-ready 触发
+  (function mountApp() {
+    // 派生 computed（architecture.md §5 状态流；store 已在 js/store.js 内自装演示数据）
+    Rx.metricsCurrent = Vue.computed(function () {
+      return Rx.metrics.compute(Rx.store.rawData, { ranges: Rx.store.timeRange.ranges });
+    });
+    Rx.alertsCurrent = Vue.computed(function () { return Rx.rules.detectAlerts(Rx.metricsCurrent.value); });
+    Rx.rxCurrent = Vue.computed(function () { return Rx.rules.detectPrescriptions(Rx.metricsCurrent.value); });
+
+    // 报告页浅色主题切换：进入 report → body 切 light（纸质病历风），离开恢复 dark
+    Vue.watch(function () { return Rx.store.view; }, function (v) {
+      document.body.dataset.theme = v === 'report' ? 'light' : 'dark';
+    });
+
+    var app = Vue.createApp(App);
+    app.component('top-bar', TopBar);
+    app.component('doctor', Doctor);
+    app.component('rx-chart', Rx.charts.createChartComponent('rx-chart'));
+    app.mount('#app');
+
+    // 微交互：点击涟漪（Design Spells 灵感；事件委托全局生效，涟漪元素由 CSS 渲染）
+    document.addEventListener('click', function (e) {
+      var el = e.target;
+      if (!el || !el.closest) return;
+      var btn = el.closest('.btn, .btn-primary, .seg-item, .tab-item, .alert-item');
+      if (!btn) return;
+      var rect = btn.getBoundingClientRect();
+      var ripple = document.createElement('span');
+      ripple.className = 'rx-ripple';
+      var size = Math.max(rect.width, rect.height);
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+      ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+      btn.appendChild(ripple);
+      setTimeout(function () { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 600);
+    });
+  })();
+})();
+
+
+});
+</script>
+</body>
+</html>
