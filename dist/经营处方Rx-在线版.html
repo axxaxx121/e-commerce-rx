@@ -1548,12 +1548,20 @@ window.addEventListener('rx:libs-ready', function () {
     if (stageHook) stageHook(msg);
   }
 
+  // 入参归一化：FileList / 单个 File / 数组 均可（pick 存的是单个 File，曾因 forEach 打在 File 上抛错）
+  function asList(x) {
+    if (x == null) return [];
+    if (Array.isArray(x)) return x;
+    if (typeof x.length === 'number' && typeof x.item === 'function') return Array.prototype.slice.call(x);
+    return [x];
+  }
+
   // ---- 主导入流程：解析三文件 → 校验 → 组装 → 写入 store ----
   function importFiles(files) {
     var need = { orders: null, traffic: null, products: null };
-    (files.orders || []).forEach(function (f) { need.orders = f; });
-    (files.traffic || []).forEach(function (f) { need.traffic = f; });
-    (files.products || []).forEach(function (f) { need.products = f; });
+    asList(files.orders).forEach(function (f) { need.orders = f; });
+    asList(files.traffic).forEach(function (f) { need.traffic = f; });
+    asList(files.products).forEach(function (f) { need.products = f; });
 
     var missing = Object.keys(need).filter(function (k) { return !need[k]; });
     if (missing.length) {
