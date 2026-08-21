@@ -1363,22 +1363,47 @@ window.addEventListener('rx:libs-ready', function () {
     URL.revokeObjectURL(a.href);
   }
 
+  // 自研 CSV 解析器（引号感知，支持 "" 转义与引号内逗号；不依赖 PapaParse）
+  function parseCsv(text) {
+    var rows = [];
+    var row = [], field = '', inQ = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (inQ) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQ = false;
+        } else field += ch;
+      } else if (ch === '"') {
+        inQ = true;
+      } else if (ch === ',') {
+        row.push(field); field = '';
+      } else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); field = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else {
+        field += ch;
+      }
+    }
+    if (field !== '' || row.length) {
+      row.push(field);
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+    }
+    return rows;
+  }
+
+  // 原生 file.text() 读取（无 FileReader；乱码字符 U+FFFD 判定 GBK）
   function readText(file) {
-    console.log('[import] readText 开始:', file.name, file.size);
-    return new Promise(function (resolve) {
-      var fr = new FileReader();
-      fr.onload = function () {
-        try {
-          var text = new TextDecoder('utf-8', { fatal: true }).decode(fr.result);
-          console.log('[import] readText 完成:', file.name, '字符数', text.length);
-          resolve({ gbk: false, text: text });
-        } catch (e) {
-          console.log('[import] readText GBK 判定:', file.name, e.message);
-          resolve({ gbk: true, text: null });
-        }
-      };
-      fr.onerror = function () { console.log('[import] readText onerror:', file.name); resolve({ gbk: false, text: null, error: '文件读取失败' }); };
-      fr.readAsArrayBuffer(file);
+    console.log('[import] 读取文件:', file.name, file.size);
+    return file.text().then(function (text) {
+      var gbk = text.indexOf('�') >= 0;
+      console.log('[import] 读取完成:', file.name, '字符', text.length, gbk ? '(疑似 GBK 乱码)' : '');
+      return { gbk: gbk, text: gbk ? null : text };
+    }, function (e) {
+      console.log('[import] 读取失败:', file.name, e && e.message);
+      return { gbk: false, text: null, error: '文件读取失败：' + ((e && e.message) || e) };
     });
   }
 
@@ -1524,14 +1549,14 @@ window.addEventListener('rx:libs-ready', function () {
       return readText(file).then(function (r) {
         if (r.error) return { fatal: file.name + ' 读取失败' };
         if (r.gbk) return { fatal: file.name + ' 疑似 GBK 编码（乱码）。请用 Excel 打开后「另存为 CSV UTF-8」再导入' };
-        console.log('[import] Papa 解析:', file.name);
-        var parsed = Papa.parse(r.text.replace(/^﻿/, ''), { header: false, skipEmptyLines: true });
-        console.log('[import] Papa 完成:', file.name, '行数', parsed.data.length);
-        if (!parsed.data.length || !parsed.data[0].length) return { fatal: file.name + ' 内容为空' };
-        var headers = parsed.data[0].map(function (h) { return String(h); });
+        console.log('[import] CSV 解析:', file.name);
+        var data = parseCsv(r.text.replace(/^﻿/, ''));
+        console.log('[import] CSV 解析完成:', file.name, '行数', data.length);
+        if (!data.length || !data[0].length) return { fatal: file.name + ' 内容为空' };
+        var headers = data[0].map(function (h) { return String(h); });
         var matched = matchHeaders(headers, key);
         if (matched.missing.length) return { fatal: file.name + ' 缺少必填列：' + matched.missing.join('、') };
-        var rows = parsed.data.slice(1).map(function (cells) { return cells; });
+        var rows = data.slice(1).map(function (cells) { return cells; });
         var vr = validateRows(rows, key, matched.map);
         console.log('[import] 校验完成:', file.name, 'ok', vr.ok.length, '跳过', vr.skipped.length);
         return vr;
@@ -1673,10 +1698,20 @@ window.addEventListener('rx:libs-ready', function () {
       doImport: function () {
         var self = this;
         this.busy = true;
+        // 看门狗：30 秒未完成强制解除 busy，防永久卡死
+        clearTimeout(this.watchdog);
+        this.watchdog = setTimeout(function () {
+          if (self.busy) {
+            self.busy = false;
+            self.report = { fatal: '导入超时（30 秒）。请查看控制台 [import] 日志最后停在哪一步。' };
+          }
+        }, 30000);
         importFiles(this.picked).then(function (report) {
+          clearTimeout(self.watchdog);
           self.report = report;
           self.busy = false;
         }).catch(function (e) {
+          clearTimeout(self.watchdog);
           self.report = { fatal: '导入异常：' + (e && e.message ? e.message : e) };
           self.busy = false;
         });
@@ -1684,7 +1719,11 @@ window.addEventListener('rx:libs-ready', function () {
     }
   };
 
-  Rx.importer = { importFiles: importFiles, downloadTemplates: downloadTemplates, exportDemo: exportDemo };
+  Rx.importer = {
+    importFiles: importFiles, downloadTemplates: downloadTemplates, exportDemo: exportDemo,
+    parseCsv: parseCsv, matchHeaders: matchHeaders, validateRows: validateRows, buildRawData: buildRawData,
+    TEMPLATES: TEMPLATES
+  };
 })();
 
 
