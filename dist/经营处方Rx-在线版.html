@@ -1684,7 +1684,9 @@ window.addEventListener('rx:libs-ready', function () {
         </div>
       </div>`,
     data: function () {
-      return { store: Rx.store, storeActions: Rx.storeActions, picked: {}, report: null, busy: false, promoStart: '', promoEnd: '', status: '' };
+      // picked 容器整体 markRaw：文件对象绝不进入 Vue 响应式（代理过的 File 访问 .name 会抛 Illegal invocation）
+      var picked = (typeof Vue !== 'undefined' && Vue.markRaw) ? Vue.markRaw({}) : {};
+      return { store: Rx.store, storeActions: Rx.storeActions, picked: picked, report: null, busy: false, promoStart: '', promoEnd: '', status: '' };
     },
     created: function () {
       var self = this;
@@ -1724,7 +1726,17 @@ window.addEventListener('rx:libs-ready', function () {
             self.report = { fatal: '导入超时（30 秒）。请查看控制台 [import] 日志最后停在哪一步。' };
           }
         }, 30000);
-        importFiles(this.picked).then(function (report) {
+        var p;
+        try {
+          p = importFiles(this.picked);
+        } catch (e) {
+          // 同步段异常（如 File 代理访问）直接显示，不再静默卡死
+          clearTimeout(this.watchdog);
+          this.report = { fatal: '导入异常（同步段）：' + (e && e.message ? e.message : e) };
+          this.busy = false;
+          return;
+        }
+        p.then(function (report) {
           clearTimeout(self.watchdog);
           self.report = report;
           self.busy = false;
